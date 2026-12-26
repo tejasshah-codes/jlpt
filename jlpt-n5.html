@@ -1,0 +1,2812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f7f6f2" />
+  <title>JLPT N5 Practice — Offline Study App</title>
+  <style>
+    :root {
+      --bg: #f7f6f2;
+      --card: #ffffff;
+      --surface: #efede6;
+      --border: #dfdbd0;
+      --text: #1c1b18;
+      --muted: #646056;
+      --primary: #3730a3;
+      --primary-soft: #eef2ff;
+      --primary-text: #ffffff;
+      --success: #15803d;
+      --success-soft: #dcfce7;
+      --warning: #b45309;
+      --warning-soft: #fef3c7;
+      --error: #b91c1c;
+      --error-soft: #fee2e2;
+      --shadow: 0 1px 2px rgba(28, 27, 24, 0.05);
+      --radius: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", Meiryo, sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --bg: #111318;
+      --card: #191c24;
+      --surface: #232733;
+      --border: #2e3342;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --primary: #818cf8;
+      --primary-soft: #232645;
+      --primary-text: #111318;
+      --success: #4ade80;
+      --success-soft: #142c1e;
+      --warning: #fbbf24;
+      --warning-soft: #312412;
+      --error: #f87171;
+      --error-soft: #331919;
+      --shadow: none;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      min-height: 100%;
+    }
+
+    button, input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    .app-shell {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 0 16px calc(88px + env(safe-area-inset-bottom));
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 0;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      text-align: left;
+      padding: 0;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: var(--primary);
+      color: var(--primary-text);
+      font-weight: 800;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-text {
+      min-width: 0;
+      line-height: 1.25;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .icon-btn {
+      min-width: 40px;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Common Layout Helpers */
+    .stack-md > * + * { margin-top: 14px; }
+    .stack-sm > * + * { margin-top: 10px; }
+    .stack-xs > * + * { margin-top: 6px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-accent {
+      border-color: var(--primary);
+    }
+
+    .row-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .pill-success { background: var(--success-soft); color: var(--success); }
+    .pill-warning { background: var(--warning-soft); color: var(--warning); }
+    .pill-primary { background: var(--primary-soft); color: var(--primary); }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--success);
+      transition: width 0.25s ease;
+    }
+
+    .progress-fill-primary {
+      background: var(--primary);
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .muted { color: var(--muted); }
+    .text-xs { font-size: 12px; }
+    .text-sm { font-size: 14px; }
+    .text-md { font-size: 16px; }
+    .font-bold { font-weight: 700; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* Buttons */
+    .btn {
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-text);
+    }
+
+    .btn-success {
+      background: var(--success-soft);
+      border-color: var(--success);
+      color: var(--success);
+    }
+
+    .btn-ghost-sm {
+      min-height: 36px;
+      padding: 0 11px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+    }
+
+    .btn-ghost-sm.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    /* Lesson Cards (Home) */
+    .lesson-header-btn {
+      width: 100%;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+      padding: 0;
+    }
+
+    .lesson-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-weight: 800;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .lesson-badge-full {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .lesson-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .lesson-actions button {
+      min-height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* Scrollable Chip Strips */
+    .scroll-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .scroll-strip::-webkit-scrollbar { display: none; }
+
+    .lesson-chip {
+      flex-shrink: 0;
+      min-width: 62px;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .lesson-chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-text);
+    }
+
+    .filter-chip {
+      flex-shrink: 0;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .filter-chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-text);
+    }
+
+    /* Segmented Sub-Tabs */
+    .sub-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 4px;
+      border-radius: 13px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .sub-tab {
+      min-height: 46px;
+      border-radius: 9px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .sub-tab span.sub-meta {
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0.85;
+    }
+
+    .sub-tab.active {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    /* Flashcard */
+    .flashcard-face {
+      width: 100%;
+      min-height: 185px;
+      padding: 24px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 8px;
+    }
+
+    .fc-word {
+      font-size: 36px;
+      font-weight: 800;
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+      word-break: break-word;
+    }
+
+    .fc-word-long {
+      font-size: 24px;
+    }
+
+    .fc-kanji {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .fc-meaning {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--primary);
+      line-height: 1.3;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    /* Search */
+    .search-input {
+      width: 100%;
+      height: 42px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+    }
+
+    /* Word List Item */
+    .word-item {
+      width: 100%;
+      text-align: left;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .word-item.active {
+      border-color: var(--primary);
+    }
+
+    .word-num {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      min-width: 24px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .word-main {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .word-jp-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .word-kana {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .word-kanji {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .word-en {
+      font-size: 13px;
+      color: var(--text);
+      margin-top: 2px;
+    }
+
+    .check-dot {
+      min-width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .check-dot.done {
+      border-color: var(--success);
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    /* Grammar Card */
+    .formula-box {
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--text);
+    }
+
+    .example-box {
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Quiz Options */
+    .quiz-option {
+      width: 100%;
+      min-height: 52px;
+      padding: 10px 14px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .quiz-option.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      font-weight: 700;
+    }
+
+    .quiz-option.correct {
+      border-color: var(--success);
+      background: var(--success-soft);
+      font-weight: 700;
+    }
+
+    .quiz-option.wrong {
+      border-color: var(--error);
+      background: var(--error-soft);
+      font-weight: 700;
+    }
+
+    .quiz-option.dim { opacity: 0.55; }
+
+    .opt-letter {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .quiz-option.selected .opt-letter {
+      background: var(--primary);
+      color: var(--primary-text);
+    }
+
+    .quiz-option.correct .opt-letter {
+      background: var(--success);
+      color: var(--primary-text);
+    }
+
+    .quiz-option.wrong .opt-letter {
+      background: var(--error);
+      color: var(--primary-text);
+    }
+
+    .feedback-box {
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .feedback-correct {
+      border-color: var(--success);
+      background: var(--success-soft);
+    }
+
+    .feedback-wrong {
+      border-color: var(--error);
+      background: var(--error-soft);
+    }
+
+    /* Notice Banner */
+    .notice {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px dashed var(--border);
+      background: var(--surface);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Sticky Bottom Nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .bottom-nav-inner {
+      max-width: 680px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      height: 62px;
+      padding: 6px 8px;
+      gap: 4px;
+    }
+
+    .nav-btn {
+      border-radius: 11px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .nav-btn .nav-icon {
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .nav-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    /* Toolbar wrap */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .empty-box {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .score-hero {
+      font-size: 40px;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.1;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <button type="button" class="brand" id="brandBtn" aria-label="Go to Lessons home">
+        <span class="brand-badge">N5</span>
+        <span class="brand-text">
+          <span class="brand-title" id="headerTitle" style="display:block;">JLPT N5 Practice</span>
+          <span class="brand-sub" id="headerSub" style="display:block;">Lessons 1–5 · Offline Ready</span>
+        </span>
+      </button>
+      <button type="button" class="icon-btn" id="themeBtn" aria-label="Toggle light or dark theme">
+        <span id="themeLabel">Dark</span>
+      </button>
+    </header>
+
+    <main id="appView" class="stack-md"></main>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Primary navigation">
+    <div class="bottom-nav-inner">
+      <button type="button" class="nav-btn" data-nav="home">
+        <span class="nav-icon">☰</span>
+        <span>Lessons</span>
+      </button>
+      <button type="button" class="nav-btn" data-nav="vocab">
+        <span class="nav-icon">漢</span>
+        <span>Vocab</span>
+      </button>
+      <button type="button" class="nav-btn" data-nav="grammar">
+        <span class="nav-icon">文</span>
+        <span>Grammar</span>
+      </button>
+      <button type="button" class="nav-btn" data-nav="exercise">
+        <span class="nav-icon">✓</span>
+        <span>Exercise</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // =========================================================================
+    // DATA: Edit or expand Lessons 1–5 here without changing UI logic.
+    // Lesson 1 contains the full 48 vocabulary items provided + full grammar & quiz.
+    // Lessons 2–5 currently include concise starter previews until full lists are added.
+    // =========================================================================
+    const LESSONS = [
+      {
+        id: 1,
+        jp: "第1課",
+        title: "Introductions & Basics",
+        summary: "People, occupations, nationalities, age, and polite greetings.",
+        full: true,
+        vocab: [
+          { no: 1, kana: "わたし", kanji: "", meaning: "I", cat: "People" },
+          { no: 2, kana: "わたしたち", kanji: "", meaning: "we", cat: "People" },
+          { no: 3, kana: "あなた", kanji: "", meaning: "you", cat: "People" },
+          { no: 4, kana: "あのひと", kanji: "あの人", meaning: "that person", cat: "People" },
+          { no: 5, kana: "あのかた", kanji: "あの方", meaning: "that person (polite)", cat: "People" },
+          { no: 6, kana: "みなさん", kanji: "皆さん", meaning: "everyone, ladies and gentlemen", cat: "People" },
+          { no: 7, kana: "ふじだいがく", kanji: "富士大学", meaning: "Fuji University", cat: "Places" },
+          { no: 8, kana: "〜さん", kanji: "", meaning: "Mr. / Ms. 〜", cat: "People" },
+          { no: 9, kana: "〜ちゃん", kanji: "", meaning: "suffix for children (esp. girls) or close friends", cat: "People" },
+          { no: 10, kana: "〜くん", kanji: "〜君", meaning: "suffix for boys / young men", cat: "People" },
+          { no: 11, kana: "〜じん", kanji: "〜人", meaning: "person of (country) 〜", cat: "Countries" },
+          { no: 12, kana: "せんせい", kanji: "先生", meaning: "teacher, instructor", cat: "Jobs" },
+          { no: 13, kana: "きょうし", kanji: "教師", meaning: "teacher (occupation)", cat: "Jobs" },
+          { no: 14, kana: "がくせい", kanji: "学生", meaning: "student", cat: "Jobs" },
+          { no: 15, kana: "かいしゃいん", kanji: "会社員", meaning: "company employee", cat: "Jobs" },
+          { no: 16, kana: "〜しゃいん", kanji: "社員", meaning: "employee of (company) 〜", cat: "Jobs" },
+          { no: 17, kana: "ぎんこういん", kanji: "銀行員", meaning: "bank employee", cat: "Jobs" },
+          { no: 18, kana: "いしゃ", kanji: "医者", meaning: "doctor", cat: "Jobs" },
+          { no: 19, kana: "けんきゅうしゃ", kanji: "研究者", meaning: "researcher", cat: "Jobs" },
+          { no: 20, kana: "エンジニア", kanji: "", meaning: "engineer", cat: "Jobs" },
+          { no: 21, kana: "だいがく", kanji: "大学", meaning: "university", cat: "Places" },
+          { no: 22, kana: "びょういん", kanji: "病院", meaning: "hospital", cat: "Places" },
+          { no: 23, kana: "でんき", kanji: "電気", meaning: "electricity", cat: "Places" },
+          { no: 24, kana: "だれ", kanji: "", meaning: "who", cat: "Questions" },
+          { no: 25, kana: "どなた", kanji: "", meaning: "who (polite)", cat: "Questions" },
+          { no: 26, kana: "〜さい", kanji: "〜歳", meaning: "〜 years old", cat: "Questions" },
+          { no: 27, kana: "なんさい", kanji: "何歳", meaning: "how old", cat: "Questions" },
+          { no: 28, kana: "おいくつ", kanji: "", meaning: "how old (polite)", cat: "Questions" },
+          { no: 29, kana: "はい", kanji: "", meaning: "yes", cat: "Phrases" },
+          { no: 30, kana: "いいえ", kanji: "", meaning: "no", cat: "Phrases" },
+          { no: 31, kana: "しつれいですが", kanji: "失礼ですが", meaning: "excuse me, but…", cat: "Phrases" },
+          { no: 32, kana: "おなまえは？", kanji: "お名前は？", meaning: "what is your name?", cat: "Phrases" },
+          { no: 33, kana: "はじめまして", kanji: "初めまして", meaning: "nice to meet you (first time)", cat: "Phrases" },
+          { no: 34, kana: "どうぞよろしくおねがいします", kanji: "どうぞよろしくお願いします", meaning: "pleased to meet you", cat: "Phrases" },
+          { no: 35, kana: "こちらは〜さんです", kanji: "", meaning: "this is Mr. / Ms. 〜", cat: "Phrases" },
+          { no: 36, kana: "〜からきました", kanji: "〜から来ました", meaning: "I came from 〜", cat: "Phrases" },
+          { no: 37, kana: "アメリカ", kanji: "", meaning: "United States (America)", cat: "Countries" },
+          { no: 38, kana: "イギリス", kanji: "", meaning: "United Kingdom (England)", cat: "Countries" },
+          { no: 39, kana: "インド", kanji: "", meaning: "India", cat: "Countries" },
+          { no: 40, kana: "インドネシア", kanji: "", meaning: "Indonesia", cat: "Countries" },
+          { no: 41, kana: "かんこく", kanji: "韓国", meaning: "South Korea", cat: "Countries" },
+          { no: 42, kana: "タイ", kanji: "", meaning: "Thailand", cat: "Countries" },
+          { no: 43, kana: "ちゅうごく", kanji: "中国", meaning: "China", cat: "Countries" },
+          { no: 44, kana: "ドイツ", kanji: "", meaning: "Germany", cat: "Countries" },
+          { no: 45, kana: "にほん", kanji: "日本", meaning: "Japan", cat: "Countries" },
+          { no: 46, kana: "フランス", kanji: "", meaning: "France", cat: "Countries" },
+          { no: 47, kana: "ブラジル", kanji: "", meaning: "Brazil", cat: "Countries" },
+          { no: 48, kana: "さくらだいがく", kanji: "さくら大学", meaning: "Sakura University", cat: "Places" }
+        ],
+        grammar: [
+          {
+            id: "l1g1",
+            tag: "Statement",
+            pattern: "N1 は N2 です",
+            formula: "Topic + は + Noun + です",
+            note: "States politely what the topic is. The topic particle は is always pronounced 'wa'. です shows politeness and makes the sentence affirmative.",
+            examples: [
+              { jp: "わたしは がくせいです。", kanji: "私は学生です。", romaji: "Watashi wa gakusei desu.", en: "I am a student." },
+              { jp: "ミラーさんは エンジニアです。", kanji: "ミラーさんはエンジニアです。", romaji: "Mirā-san wa enjinia desu.", en: "Mr. Miller is an engineer." },
+              { jp: "たなかさんは ぎんこういんです。", kanji: "田中さんは銀行員です。", romaji: "Tanaka-san wa ginkōin desu.", en: "Mr. Tanaka is a bank employee." },
+              { jp: "わたしは インドじんです。", kanji: "私はインド人です。", romaji: "Watashi wa Indojin desu.", en: "I am Indian." }
+            ]
+          },
+          {
+            id: "l1g2",
+            tag: "Negative",
+            pattern: "N1 は N2 じゃありません",
+            formula: "Topic + は + Noun + じゃありません",
+            note: "Polite negative form meaning 'is not'. In formal writing or speeches, use ではありません instead of じゃありません.",
+            examples: [
+              { jp: "わたしは せんせいじゃありません。", kanji: "私は先生じゃありません。", romaji: "Watashi wa sensei ja arimasen.", en: "I am not a teacher." },
+              { jp: "サントスさんは にほんじんじゃありません。", kanji: "サントスさんは日本人じゃありません。", romaji: "Santosu-san wa Nihonjin ja arimasen.", en: "Mr. Santos is not Japanese." },
+              { jp: "わたしは いしゃじゃありません。", kanji: "私は医者じゃありません。", romaji: "Watashi wa isha ja arimasen.", en: "I am not a doctor." },
+              { jp: "やまださんは がくせいではありません。", kanji: "山田さんは学生ではありません。", romaji: "Yamada-san wa gakusei dewa arimasen.", en: "Mr. Yamada is not a student. (formal)" }
+            ]
+          },
+          {
+            id: "l1g3",
+            tag: "Question",
+            pattern: "N1 は N2 ですか",
+            formula: "Sentence + か",
+            note: "Adding か at the end turns a sentence into a question. Answer yes/no questions with はい or いいえ.",
+            examples: [
+              { jp: "あなたは ぎんこういんですか。", kanji: "あなたは銀行員ですか。", romaji: "Anata wa ginkōin desu ka.", en: "Are you a bank employee?" },
+              { jp: "あのかたは どなたですか。", kanji: "あの方はどなたですか。", romaji: "Ano kata wa donata desu ka.", en: "Who is that person? (polite)" },
+              { jp: "ミラーさんは アメリカじんですか。— はい、アメリカじんです。", kanji: "ミラーさんはアメリカ人ですか。— はい、アメリカ人です。", romaji: "Mirā-san wa Amerikajin desu ka. — Hai, Amerikajin desu.", en: "Is Mr. Miller American? — Yes, he is." },
+              { jp: "おいくつですか。", kanji: "おいくつですか。", romaji: "Oikutsu desu ka.", en: "How old are you? (polite)" }
+            ]
+          },
+          {
+            id: "l1g4",
+            tag: "Particle も",
+            pattern: "N も 〜です",
+            formula: "Noun + も (replaces は)",
+            note: "も means 'also' or 'too'. Use it instead of は when the same statement applies to another person or thing.",
+            examples: [
+              { jp: "わたしも かいしゃいんです。", kanji: "私も会社員です。", romaji: "Watashi mo kaishain desu.", en: "I am also a company employee." },
+              { jp: "カリナさんも がくせいです。", kanji: "カリナさんも学生です。", romaji: "Karina-san mo gakusei desu.", en: "Karina is also a student." },
+              { jp: "グプタさんも エンジニアです。", kanji: "グプタさんもエンジニアです。", romaji: "Guputa-san mo enjinia desu.", en: "Mr. Gupta is also an engineer." },
+              { jp: "やまださんも にほんじんです。", kanji: "山田さんも日本人です。", romaji: "Yamada-san mo Nihonjin desu.", en: "Mr. Yamada is also Japanese." }
+            ]
+          },
+          {
+            id: "l1g5",
+            tag: "Particle の",
+            pattern: "N1 の N2",
+            formula: "Organization / Country + の + Noun",
+            note: "Connects two nouns. In Lesson 1, N1 often shows the company, university, or organization N2 belongs to.",
+            examples: [
+              { jp: "わたしは ふじだいがくの がくせいです。", kanji: "私は富士大学の学生です。", romaji: "Watashi wa Fuji Daigaku no gakusei desu.", en: "I am a student at Fuji University." },
+              { jp: "ミラーさんは IMCの しゃいんです。", kanji: "ミラーさんはIMCの社員です。", romaji: "Mirā-san wa IMC no shain desu.", en: "Mr. Miller is an employee of IMC." },
+              { jp: "ワンさんは こうべびょういんの いしゃです。", kanji: "ワンさんは神戸病院の医者です。", romaji: "Wan-san wa Kōbe Byōin no isha desu.", en: "Mr. Wang is a doctor at Kobe Hospital." },
+              { jp: "ワットさんは さくらだいがくの せんせいです。", kanji: "ワットさんはさくら大学の先生です。", romaji: "Watto-san wa Sakura Daigaku no sensei desu.", en: "Mr. Watt is a teacher at Sakura University." }
+            ]
+          },
+          {
+            id: "l1g6",
+            tag: "Polite Suffix",
+            pattern: "〜さん / 〜じん / 〜さい",
+            formula: "Name + さん · Country + じん · Number + さい",
+            note: "Always add 〜さん to other people's names (never to your own). Add 〜じん to a country for nationality, and 〜さい for age.",
+            examples: [
+              { jp: "ワンさんは ちゅうごくじんです。", kanji: "ワンさんは中国人です。", romaji: "Wan-san wa Chūgokujin desu.", en: "Mr. Wang is Chinese." },
+              { jp: "タワポンさんは 25さいです。", kanji: "タワポンさんは25歳です。", romaji: "Tawapon-san wa nijūgo-sai desu.", en: "Mr. Tawapon is 25 years old." },
+              { jp: "テレーザちゃんは 9さいです。", kanji: "テレーザちゃんは9歳です。", romaji: "Terēza-chan wa kyū-sai desu.", en: "Little Teresa is 9 years old." },
+              { jp: "シュミットさんは ドイツじんです。", kanji: "シュミットさんはドイツ人です。", romaji: "Shumitto-san wa Doitsujin desu.", en: "Mr. Schmidt is German." }
+            ]
+          }
+        ],
+        exercises: [
+          {
+            type: "Particle",
+            jp: "わたし（　）がくせいです。",
+            hint: "I am a student.",
+            options: ["は", "の", "も", "か"],
+            answer: 0,
+            explain: "Use は (pronounced wa) to mark わたし as the topic of the sentence."
+          },
+          {
+            type: "Particle",
+            jp: "ミラーさんは かいしゃいんです。グプタさん（　）かいしゃいんです。",
+            hint: "Mr. Miller is a company employee. Mr. Gupta is also a company employee.",
+            options: ["は", "も", "の", "から"],
+            answer: 1,
+            explain: "も means 'also / too' and replaces は when the same statement is true for someone else."
+          },
+          {
+            type: "Negative Form",
+            jp: "わたしは いしゃ（　）。",
+            hint: "I am not a doctor.",
+            options: ["です", "ですか", "じゃありません", "もです"],
+            answer: 2,
+            explain: "Use じゃありません to make a noun sentence polite negative ('is not')."
+          },
+          {
+            type: "Politeness",
+            jp: "あのかたは（　）ですか。",
+            hint: "Who is that person? (polite)",
+            options: ["だれ", "どなた", "なんさい", "おいくつ"],
+            answer: 1,
+            explain: "どなた is the polite form of だれ ('who'), matching the polite phrase あのかた."
+          },
+          {
+            type: "Particle",
+            jp: "カリナさんは ふじだいがく（　）がくせいです。",
+            hint: "Karina is a student of Fuji University.",
+            options: ["は", "も", "の", "か"],
+            answer: 2,
+            explain: "の connects two nouns to show affiliation ('student of Fuji University')."
+          },
+          {
+            type: "Vocabulary",
+            jp: "インド（　）きました。",
+            hint: "I came from India.",
+            options: ["の", "から", "さん", "じん"],
+            answer: 1,
+            explain: "〜からきました means 'I came from 〜'."
+          },
+          {
+            type: "Phrase",
+            jp: "What does 「おいくつですか」 mean?",
+            hint: "Polite question used with adults",
+            options: ["What is your name?", "Where are you from?", "How old are you? (polite)", "Who is that person?"],
+            answer: 2,
+            explain: "おいくつ is the polite way to ask someone's age (more polite than なんさい)."
+          },
+          {
+            type: "Nationality",
+            jp: "やまださんは にほん（　）です。",
+            hint: "Mr. Yamada is Japanese.",
+            options: ["さん", "さい", "じん", "くん"],
+            answer: 2,
+            explain: "Attach 〜じん (人) to a country name to state nationality."
+          },
+          {
+            type: "Question",
+            jp: "ミラーさんは エンジニアです（　）。",
+            hint: "Is Mr. Miller an engineer?",
+            options: ["は", "か", "の", "も"],
+            answer: 1,
+            explain: "Adding か at the end of a sentence turns it into a question."
+          },
+          {
+            type: "Country",
+            jp: "Which country is 「ドイツ」?",
+            hint: "European country",
+            options: ["France", "United Kingdom", "Brazil", "Germany"],
+            answer: 3,
+            explain: "ドイツ means Germany. (フランス = France, イギリス = UK, ブラジル = Brazil.)"
+          },
+          {
+            type: "Profession",
+            jp: "たなかさんは ぎんこういんです。",
+            hint: "What is Tanaka's job?",
+            options: ["Doctor", "Bank employee", "Researcher", "University student"],
+            answer: 1,
+            explain: "ぎんこういん (銀行員) means bank employee."
+          },
+          {
+            type: "Greeting",
+            jp: "Which phrase means 'Excuse me, but…' when asking someone a question?",
+            hint: "Polite opener before おなまえは？",
+            options: ["はじめまして", "いいえ", "しつれいですが", "こちらは〜さんです"],
+            answer: 2,
+            explain: "しつれいですが (失礼ですが) is used politely to get someone's attention before asking a question."
+          }
+        ]
+      },
+      {
+        id: 2,
+        jp: "第2課",
+        title: "Objects & Demonstratives",
+        summary: "Pointing to things, everyday items, languages, and polite expressions.",
+        full: true,
+        vocab: [
+          { no: 1, kana: "これ", kanji: "", meaning: "this (thing here)", cat: "Demonstratives" },
+          { no: 2, kana: "それ", kanji: "", meaning: "that (thing near you)", cat: "Demonstratives" },
+          { no: 3, kana: "あれ", kanji: "", meaning: "that (thing over there)", cat: "Demonstratives" },
+          { no: 4, kana: "この", kanji: "", meaning: "this 〜, this 〜 here", cat: "Demonstratives" },
+          { no: 5, kana: "その", kanji: "", meaning: "that 〜, that 〜 near you", cat: "Demonstratives" },
+          { no: 6, kana: "あの", kanji: "", meaning: "that 〜, that 〜 over there", cat: "Demonstratives" },
+          { no: 7, kana: "ほん", kanji: "本", meaning: "book", cat: "Stationery" },
+          { no: 8, kana: "じしょ", kanji: "辞書", meaning: "dictionary", cat: "Stationery" },
+          { no: 9, kana: "ざっし", kanji: "雑誌", meaning: "magazine", cat: "Stationery" },
+          { no: 10, kana: "しんぶん", kanji: "新聞", meaning: "newspaper", cat: "Stationery" },
+          { no: 11, kana: "ノート", kanji: "", meaning: "notebook", cat: "Stationery" },
+          { no: 12, kana: "てちょう", kanji: "手帳", meaning: "pocket notebook", cat: "Stationery" },
+          { no: 13, kana: "めいし", kanji: "名刺", meaning: "business card", cat: "Objects" },
+          { no: 14, kana: "カード", kanji: "", meaning: "card", cat: "Objects" },
+          { no: 15, kana: "テレホンカード", kanji: "", meaning: "telephone card", cat: "Objects" },
+          { no: 16, kana: "えんぴつ", kanji: "鉛筆", meaning: "pencil", cat: "Stationery" },
+          { no: 17, kana: "ボールペン", kanji: "", meaning: "ballpoint pen", cat: "Stationery" },
+          { no: 18, kana: "シャープペンシル", kanji: "", meaning: "mechanical pencil", cat: "Stationery" },
+          { no: 19, kana: "かぎ", kanji: "", meaning: "key", cat: "Objects" },
+          { no: 20, kana: "とけい", kanji: "時計", meaning: "watch, clock", cat: "Objects" },
+          { no: 21, kana: "かさ", kanji: "傘", meaning: "umbrella", cat: "Objects" },
+          { no: 22, kana: "かばん", kanji: "", meaning: "bag, briefcase", cat: "Objects" },
+          { no: 23, kana: "[カセット] テープ", kanji: "", meaning: "[cassette] tape", cat: "Electronics" },
+          { no: 24, kana: "テープレコーダー", kanji: "", meaning: "tape recorder", cat: "Electronics" },
+          { no: 25, kana: "テレビ", kanji: "", meaning: "television", cat: "Electronics" },
+          { no: 26, kana: "ラジオ", kanji: "", meaning: "radio", cat: "Electronics" },
+          { no: 27, kana: "カメラ", kanji: "", meaning: "camera", cat: "Electronics" },
+          { no: 28, kana: "コンピュータ", kanji: "", meaning: "computer", cat: "Electronics" },
+          { no: 29, kana: "じどうしゃ", kanji: "自動車", meaning: "automobile, car", cat: "Objects" },
+          { no: 30, kana: "つくえ", kanji: "机", meaning: "desk", cat: "Objects" },
+          { no: 31, kana: "いす", kanji: "", meaning: "chair", cat: "Objects" },
+          { no: 32, kana: "チョコレート", kanji: "", meaning: "chocolate", cat: "Food" },
+          { no: 33, kana: "コーヒー", kanji: "", meaning: "coffee", cat: "Food" },
+          { no: 34, kana: "えいご", kanji: "英語", meaning: "the English language", cat: "Languages" },
+          { no: 35, kana: "にほんご", kanji: "日本語", meaning: "the Japanese language", cat: "Languages" },
+          { no: 36, kana: "〜ご", kanji: "〜語", meaning: "〜 language", cat: "Languages" },
+          { no: 37, kana: "なん", kanji: "何", meaning: "what", cat: "Phrases" },
+          { no: 38, kana: "そう", kanji: "", meaning: "so", cat: "Phrases" },
+          { no: 39, kana: "ちがいます。", kanji: "違います。", meaning: "No, it isn't. / You are wrong.", cat: "Phrases" },
+          { no: 40, kana: "そうですか。", kanji: "", meaning: "I see. / Is that so?", cat: "Phrases" },
+          { no: 41, kana: "あのう", kanji: "", meaning: "well (used to show hesitation)", cat: "Phrases" },
+          { no: 42, kana: "ほんのきもちです", kanji: "ほんの気持ちです", meaning: "It's nothing. / A token of my gratitude.", cat: "Phrases" },
+          { no: 43, kana: "どうぞ", kanji: "", meaning: "Please. / Here you are. (offering something)", cat: "Phrases" },
+          { no: 44, kana: "どうも", kanji: "", meaning: "Well, thanks.", cat: "Phrases" },
+          { no: 45, kana: "[どうも] ありがとう[ございます]", kanji: "", meaning: "Thank you [very much].", cat: "Phrases" },
+          { no: 46, kana: "これから おせわになります", kanji: "これから お世話になります", meaning: "I hope for your kind assistance hereafter.", cat: "Phrases" },
+          { no: 47, kana: "こちらこそ よろしく", kanji: "", meaning: "I am pleased to meet you. (reply to どうぞよろしく)", cat: "Phrases" }
+        ],
+        grammar: [
+          {
+            id: "l2g1",
+            tag: "Demonstrative",
+            pattern: "これ / それ / あれ は N です",
+            formula: "これ・それ・あれ + は + Noun + です",
+            note: "Stand-alone demonstratives for objects. これ = near speaker, それ = near listener, あれ = far from both.",
+            examples: [
+              { jp: "これは じしょです。", kanji: "これは辞書です。", romaji: "Kore wa jisho desu.", en: "This is a dictionary." },
+              { jp: "それは わたしの かぎです。", kanji: "それは私のかぎです。", romaji: "Sore wa watashi no kagi desu.", en: "That (near you) is my key." },
+              { jp: "あれは なんですか。", kanji: "あれは何ですか。", romaji: "Are wa nan desu ka.", en: "What is that over there?" },
+              { jp: "これは テレホンカードです。", kanji: "これはテレホンカードです。", romaji: "Kore wa terehon kādo desu.", en: "This is a telephone card." }
+            ]
+          },
+          {
+            id: "l2g2",
+            tag: "Modifier",
+            pattern: "この / その / あの N は 〜です",
+            formula: "この・その・あの + Noun + は + 〜です",
+            note: "Unlike これ/それ/あれ, these words MUST be followed directly by a noun.",
+            examples: [
+              { jp: "この ほんは わたしのです。", kanji: "この本は私のです。", romaji: "Kono hon wa watashi no desu.", en: "This book is mine." },
+              { jp: "その かばんは あなたのですか。", kanji: "そのかばんはあなたのですか。", romaji: "Sono kaban wa anata no desu ka.", en: "Is that bag yours?" },
+              { jp: "あの じどうしゃは にほんのです。", kanji: "あの自動車は日本のです。", romaji: "Ano jidōsha wa Nihon no desu.", en: "That car over there is Japanese." },
+              { jp: "あの かたは だれですか。", kanji: "あの方はだれですか。", romaji: "Ano kata wa dare desu ka.", en: "Who is that person over there?" }
+            ]
+          },
+          {
+            id: "l2g3",
+            tag: "Short Answers",
+            pattern: "そうです / そうじゃありません",
+            formula: "はい、そうです。 / いいえ、そうじゃありません（ちがいます）。",
+            note: "Quick answers to noun questions. ちがいます ('No, it isn't / That's wrong') is very commonly used in conversation.",
+            examples: [
+              { jp: "それは テレホンカードですか。— はい、そうです。", kanji: "それはテレホンカードですか。— はい、そうです。", romaji: "Sore wa terehon kādo desu ka. — Hai, sō desu.", en: "Is that a telephone card? — Yes, it is." },
+              { jp: "これは かぎですか。— いいえ、ちがいます。", kanji: "これはかぎですか。— いいえ、違います。", romaji: "Kore wa kagi desu ka. — Īe, chigaimasu.", en: "Is this a key? — No, it isn't." },
+              { jp: "それは えんぴつですか。— いいえ、そうじゃありません。", kanji: "それは鉛筆ですか。— いいえ、そうじゃありません。", romaji: "Sore wa enpitsu desu ka. — Īe, sō ja arimasen.", en: "Is that a pencil? — No, it isn't." },
+              { jp: "あれは ミラーさんの とけいですか。— はい、そうです。", kanji: "あれはミラーさんの時計ですか。— はい、そうです。", romaji: "Are wa Mirā-san no tokei desu ka. — Hai, sō desu.", en: "Is that Mr. Miller's watch? — Yes, it is." }
+            ]
+          },
+          {
+            id: "l2g4",
+            tag: "Choice Question",
+            pattern: "S1 か、S2 か",
+            formula: "A ですか、B ですか。",
+            note: "Asks the listener to choose between two options. Do NOT answer with はい or いいえ — state the chosen option directly.",
+            examples: [
+              { jp: "これは 「9」ですか、「7」ですか。— 「9」です。", kanji: "これは「9」ですか、「7」ですか。—「9」です。", romaji: "Kore wa 'kyū' desu ka, 'nana' desu ka. — 'Kyū' desu.", en: "Is this a 9 or a 7? — It's a 9." },
+              { jp: "それは えんぴつですか、ボールペンですか。— ボールペンです。", kanji: "それは鉛筆ですか、ボールペンですか。— ボールペンです。", romaji: "Sore wa enpitsu desu ka, bōrupen desu ka. — Bōrupen desu.", en: "Is that a pencil or a ballpoint pen? — It's a ballpoint pen." },
+              { jp: "これは にほんごですか、えいごですか。— えいごです。", kanji: "これは日本語ですか、英語ですか。— 英語です。", romaji: "Kore wa Nihongo desu ka, Eigo desu ka. — Eigo desu.", en: "Is this Japanese or English? — It's English." },
+              { jp: "それは ざっしですか、しんぶんですか。— しんぶんです。", kanji: "それは雑誌ですか、新聞ですか。— 新聞です。", romaji: "Sore wa zasshi desu ka, shinbun desu ka. — Shinbun desu.", en: "Is that a magazine or a newspaper? — It's a newspaper." }
+            ]
+          },
+          {
+            id: "l2g5",
+            tag: "Particle の",
+            pattern: "N1 の N2 (Content / Owner)",
+            formula: "Topic or Owner + の + Noun",
+            note: "In Lesson 2, の shows what something is about (e.g., a Japanese book) or who owns it. You can also omit the repeated noun (わたしのです = mine).",
+            examples: [
+              { jp: "これは コンピュータの ほんです。", kanji: "これはコンピュータの本です。", romaji: "Kore wa konpyūta no hon desu.", en: "This is a book about computers." },
+              { jp: "これは わたしの かさです。", kanji: "これは私の傘です。", romaji: "Kore wa watashi no kasa desu.", en: "This is my umbrella." },
+              { jp: "その てちょうは だれの ですか。— やまださんの です。", kanji: "その手帳はだれのですか。— 山田さんのです。", romaji: "Sono techō wa dare no desu ka. — Yamada-san no desu.", en: "Whose pocket notebook is that? — It's Mr. Yamada's." },
+              { jp: "これは にほんごの じしょです。", kanji: "これは日本語の辞書です。", romaji: "Kore wa Nihongo no jisho desu.", en: "This is a Japanese dictionary." }
+            ]
+          },
+          {
+            id: "l2g6",
+            tag: "Response",
+            pattern: "そうですか。",
+            formula: "A: Info… → B: そうですか。",
+            note: "Used to acknowledge new information you just learned, meaning 'I see' or 'Is that so?'.",
+            examples: [
+              { jp: "この かさは あなたの ですか。— いいえ、さとうさんの です。— そうですか。", kanji: "この傘はあなたのですか。— いいえ、佐藤さんのです。— そうですか。", romaji: "Kono kasa wa anata no desu ka. — Īe, Satō-san no desu. — Sō desu ka.", en: "Is this your umbrella? — No, it's Ms. Sato's. — I see." },
+              { jp: "あれは ミラーさんの くるまです。— そうですか。", kanji: "あれはミラーさんの車です。— そうですか。", romaji: "Are wa Mirā-san no kuruma desu. — Sō desu ka.", en: "That over there is Mr. Miller's car. — Is that so?" },
+              { jp: "これは えいごの ざっしです。— そうですか。", kanji: "これは英語の雑誌です。— そうですか。", romaji: "Kore wa Eigo no zasshi desu. — Sō desu ka.", en: "This is an English magazine. — I see." },
+              { jp: "わたしは エンジニアじゃありません。— そうですか。", kanji: "私はエンジニアじゃありません。— そうですか。", romaji: "Watashi wa enjinia ja arimasen. — Sō desu ka.", en: "I'm not an engineer. — Oh, I see." }
+            ]
+          }
+        ],
+        exercises: [
+          {
+            type: "Demonstrative",
+            jp: "（　）は じしょです。（near speaker）",
+            hint: "This is a dictionary.",
+            options: ["これ", "それ", "あれ", "この"],
+            answer: 0,
+            explain: "これ is a standalone pronoun for an object near the speaker. この must be followed by a noun."
+          },
+          {
+            type: "Modifier",
+            jp: "（　）とけいは わたしのです。（near listener）",
+            hint: "That watch (near you) is mine.",
+            options: ["これ", "それ", "その", "あれ"],
+            answer: 2,
+            explain: "Because とけい follows immediately, use the noun modifier その (near listener)."
+          },
+          {
+            type: "Particle",
+            jp: "これは にほんご（　）ざっしです。",
+            hint: "This is a Japanese magazine.",
+            options: ["は", "も", "か", "の"],
+            answer: 3,
+            explain: "の connects two nouns to show the language/content of the magazine."
+          },
+          {
+            type: "Short Answer",
+            jp: "それは ボールペンですか。— いいえ、（　）。",
+            hint: "No, it isn't. (common conversation reply)",
+            options: ["そうです", "ちがいます", "そうですか", "どうぞ"],
+            answer: 1,
+            explain: "ちがいます means 'No, it isn't' / 'That's wrong'."
+          },
+          {
+            type: "Question Word",
+            jp: "あのう、これは（　）ですか。",
+            hint: "Excuse me, what is this?",
+            options: ["だれ", "なん", "どこ", "どなた"],
+            answer: 1,
+            explain: "なん (何) means 'what' when asking about an object."
+          },
+          {
+            type: "Demonstrative",
+            jp: "A: これは なんですか。 B: （　）は かぎです。",
+            hint: "Speaker A holds an item; Speaker B answers.",
+            options: ["これ", "それ", "この", "その"],
+            answer: 1,
+            explain: "When an object is near the other person (Speaker A), Speaker B refers to it with それ."
+          },
+          {
+            type: "Choice Question",
+            jp: "これは えんぴつですか、シャープペンシルですか。How should you reply?",
+            hint: "Alternative (A or B) question",
+            options: ["はい、そうです。", "いいえ、ちがいます。", "えんぴつです。", "そうですか。"],
+            answer: 2,
+            explain: "Do not answer A-or-B questions with はい or いいえ. State the chosen noun directly."
+          },
+          {
+            type: "Vocabulary",
+            jp: "What does 「めいし」 mean?",
+            hint: "Often exchanged in business introductions",
+            options: ["Notebook", "Pocket notebook", "Business card", "Newspaper"],
+            answer: 2,
+            explain: "めいし (名刺) means business card."
+          },
+          {
+            type: "Vocabulary",
+            jp: "What does 「てちょう」 mean?",
+            hint: "Small notebook you carry with you",
+            options: ["Dictionary", "Pocket notebook", "Magazine", "Umbrella"],
+            answer: 1,
+            explain: "てちょう (手帳) means pocket notebook."
+          },
+          {
+            type: "Language",
+            jp: "Which word means 'the English language'?",
+            hint: "Country/language + 〜ご",
+            options: ["にほんご", "えいご", "ちゅうごくご", "かんこくご"],
+            answer: 1,
+            explain: "えいご (英語) means the English language."
+          },
+          {
+            type: "Expression",
+            jp: "When handing someone coffee or a gift, what do you say?",
+            hint: "Please / Here you are",
+            options: ["どうぞ", "ちがいます", "そうですか", "あのう"],
+            answer: 0,
+            explain: "どうぞ means 'Please / Here you are' when offering something."
+          },
+          {
+            type: "Expression",
+            jp: "What is the standard reply to 「どうぞ よろしく」?",
+            hint: "I am pleased to meet you too.",
+            options: ["そうですか。", "こちらこそ よろしく。", "ちがいます。", "ほんのきもちです。"],
+            answer: 1,
+            explain: "こちらこそ よろしく means 'I too am pleased to meet you' (lit. 'Likewise from my side')."
+          }
+        ]
+      },
+      {
+        id: 3,
+        jp: "第3課",
+        title: "Places & Prices",
+        summary: "Locations, building areas, shopping phrases, and numbers.",
+        full: true,
+        vocab: [
+          { no: 1, kana: "ここ", kanji: "", meaning: "here, this place", cat: "Places" },
+          { no: 2, kana: "そこ", kanji: "", meaning: "there, that place near you", cat: "Places" },
+          { no: 3, kana: "あそこ", kanji: "", meaning: "over there (far from both)", cat: "Places" },
+          { no: 4, kana: "どこ", kanji: "", meaning: "where", cat: "Questions" },
+          { no: 5, kana: "こちら", kanji: "", meaning: "this way, here (polite)", cat: "Places" },
+          { no: 6, kana: "あちら", kanji: "", meaning: "that way, over there (polite)", cat: "Places" },
+          { no: 7, kana: "どちら", kanji: "", meaning: "which way, where (polite)", cat: "Questions" },
+          { no: 8, kana: "きょうしつ", kanji: "教室", meaning: "classroom", cat: "Buildings" },
+          { no: 9, kana: "しょくどう", kanji: "食堂", meaning: "canteen, dining hall", cat: "Buildings" },
+          { no: 10, kana: "じむしょ", kanji: "事務所", meaning: "office", cat: "Buildings" },
+          { no: 11, kana: "かいぎしつ", kanji: "会議室", meaning: "meeting room, conference room", cat: "Buildings" },
+          { no: 12, kana: "うけつけ", kanji: "受付", meaning: "reception desk", cat: "Buildings" },
+          { no: 13, kana: "ロビー", kanji: "", meaning: "lobby", cat: "Buildings" },
+          { no: 14, kana: "へや", kanji: "部屋", meaning: "room", cat: "Buildings" },
+          { no: 15, kana: "トイレ", kanji: "", meaning: "toilet, restroom", cat: "Buildings" },
+          { no: 16, kana: "かいだん", kanji: "階段", meaning: "stairs, staircase", cat: "Buildings" },
+          { no: 17, kana: "エレベーター", kanji: "", meaning: "elevator", cat: "Buildings" },
+          { no: 18, kana: "エスカレーター", kanji: "", meaning: "escalator", cat: "Buildings" },
+          { no: 19, kana: "くに", kanji: "国", meaning: "country", cat: "Places" },
+          { no: 20, kana: "かいしゃ", kanji: "会社", meaning: "company", cat: "Places" },
+          { no: 21, kana: "うち", kanji: "", meaning: "home, house", cat: "Places" },
+          { no: 22, kana: "でんわ", kanji: "電話", meaning: "telephone", cat: "Shopping" },
+          { no: 23, kana: "くつ", kanji: "靴", meaning: "shoes", cat: "Shopping" },
+          { no: 24, kana: "ネクタイ", kanji: "", meaning: "necktie", cat: "Shopping" },
+          { no: 25, kana: "ワイン", kanji: "", meaning: "wine", cat: "Shopping" },
+          { no: 26, kana: "タバコ", kanji: "", meaning: "tobacco, cigarette", cat: "Shopping" },
+          { no: 27, kana: "うりば", kanji: "売り場", meaning: "sales counter, department", cat: "Shopping" },
+          { no: 28, kana: "ちか", kanji: "地下", meaning: "basement, underground", cat: "Buildings" },
+          { no: 29, kana: "いくら", kanji: "", meaning: "how much", cat: "Questions" },
+          { no: 30, kana: "ひゃく", kanji: "百", meaning: "one hundred (100)", cat: "Numbers" },
+          { no: 31, kana: "せん", kanji: "千", meaning: "one thousand (1,000)", cat: "Numbers" },
+          { no: 32, kana: "まん", kanji: "万", meaning: "ten thousand (10,000)", cat: "Numbers" },
+          { no: 33, kana: "すみません", kanji: "", meaning: "excuse me, sorry", cat: "Phrases" },
+          { no: 34, kana: "（〜を）みせてください", kanji: "", meaning: "please show me 〜", cat: "Phrases" },
+          { no: 35, kana: "じゃ、（〜を）ください", kanji: "", meaning: "well then, please give me 〜", cat: "Phrases" },
+          { no: 36, kana: "しんおおさか", kanji: "新大阪", meaning: "Shin-Osaka (station/place in Japan)", cat: "Places" },
+          { no: 37, kana: "イタリア", kanji: "", meaning: "Italy", cat: "Places" },
+          { no: 38, kana: "スイス", kanji: "", meaning: "Switzerland", cat: "Places" }
+        ],
+        grammar: [
+          {
+            id: "l3g1",
+            tag: "Place Words",
+            pattern: "ここ / そこ / あそこ",
+            formula: "ここ (here) · そこ (near you) · あそこ (over there)",
+            note: "Indicate places relative to the speaker and listener. Use どこ to ask 'where'.",
+            examples: [
+              { jp: "ここは しょくどうです。", kanji: "ここは食堂です。", romaji: "Koko wa shokudō desu.", en: "This is the canteen." },
+              { jp: "そこは かいぎしつです。", kanji: "そこは会議室です。", romaji: "Soko wa kaigishitsu desu.", en: "That (near you) is the meeting room." },
+              { jp: "エレベーターは あそこです。", kanji: "エレベーターはあそこです。", romaji: "Erebētā wa asoko desu.", en: "The elevator is over there." },
+              { jp: "あそこは ロビーです。", kanji: "あそこはロビーです。", romaji: "Asoko wa robī desu.", en: "Over there is the lobby." }
+            ]
+          },
+          {
+            id: "l3g2",
+            tag: "Location Pattern",
+            pattern: "Place / Person / Thing は Place です",
+            formula: "Subject + は + Location + です",
+            note: "States where a room, person, or item is located. Ask with どこですか.",
+            examples: [
+              { jp: "トイレは どこですか。", kanji: "トイレはどこですか。", romaji: "Toire wa doko desu ka.", en: "Where is the restroom?" },
+              { jp: "やまださんは じむしょです。", kanji: "山田さんは事務所です。", romaji: "Yamada-san wa jimusho desu.", en: "Mr. Yamada is in the office." },
+              { jp: "でんわは うけつけです。", kanji: "電話は受付です。", romaji: "Denwa wa uketsuke desu.", en: "The telephone is at the reception desk." },
+              { jp: "くつの うりばは ちかです。", kanji: "靴の売り場は地下です。", romaji: "Kutsu no uriba wa chika desu.", en: "The shoe counter is in the basement." }
+            ]
+          },
+          {
+            id: "l3g3",
+            tag: "Polite Form",
+            pattern: "こちら / そちら / あちら / どちら",
+            formula: "Polite equivalents of ここ / そこ / あそこ / どこ",
+            note: "Used for directions politely, and also when politely asking someone's country (おくに), company (かいしゃ), or home (うち).",
+            examples: [
+              { jp: "おくには どちらですか。", kanji: "お国はどちらですか。", romaji: "Okuni wa dochira desu ka.", en: "Where are you from? (polite)" },
+              { jp: "うけつけは こちらです。", kanji: "受付はこちらです。", romaji: "Uketsuke wa kochira desu.", en: "The reception desk is this way." },
+              { jp: "かいしゃは どちらですか。", kanji: "会社はどちらですか。", romaji: "Kaisha wa dochira desu ka.", en: "What company do you work for? (polite)" },
+              { jp: "かいだんは あちらです。", kanji: "階段はあちらです。", romaji: "Kaidan wa achira desu.", en: "The stairs are that way. (polite)" }
+            ]
+          },
+          {
+            id: "l3g4",
+            tag: "Origin / Brand",
+            pattern: "N1 の N2 (Made in)",
+            formula: "Country / Company + の + Product",
+            note: "Shows which country or company made an item. Ask with どこの 〜ですか.",
+            examples: [
+              { jp: "これは どこの ワインですか。— イタリアの ワインです。", kanji: "これはどこのワインですか。— イタリアのワインです。", romaji: "Kore wa doko no wain desu ka. — Itaria no wain desu.", en: "Where is this wine from? — It's Italian wine." },
+              { jp: "スイスの とけいです。", kanji: "スイスの時計です。", romaji: "Suisu no tokei desu.", en: "It is a Swiss watch." },
+              { jp: "この くつは どこの ですか。", kanji: "この靴はどこのですか。", romaji: "Kono kutsu wa doko no desu ka.", en: "Where are these shoes from?" },
+              { jp: "これは にほんの カメラです。", kanji: "これは日本のカメラです。", romaji: "Kore wa Nihon no kamera desu.", en: "This is a Japanese camera." }
+            ]
+          },
+          {
+            id: "l3g5",
+            tag: "Prices",
+            pattern: "N は いくらですか",
+            formula: "Item + は + いくらですか → Number + えん (円) です",
+            note: "Ask prices with いくらですか. Key counting units: ひゃく (100), せん (1,000), まん (10,000).",
+            examples: [
+              { jp: "この ネクタイは いくらですか。", kanji: "このネクタイはいくらですか。", romaji: "Kono nekutai wa ikura desu ka.", en: "How much is this necktie?" },
+              { jp: "にせんえん（2,000えん）です。", kanji: "二千円です。", romaji: "Nisen-en desu.", en: "It is 2,000 yen." },
+              { jp: "その ワインは いちまんえん（10,000えん）です。", kanji: "そのワインは一万円です。", romaji: "Sono wain wa ichiman-en desu.", en: "That wine is 10,000 yen." },
+              { jp: "この タバコは ごひゃくえん（500えん）です。", kanji: "このタバコは五百円です。", romaji: "Kono tabako wa gohyaku-en desu.", en: "These cigarettes are 500 yen." }
+            ]
+          },
+          {
+            id: "l3g6",
+            tag: "Shopping",
+            pattern: "（〜を）みせてください / ください",
+            formula: "Item + を + みせてください / ください",
+            note: "Use みせてください to ask a clerk to show you an item, and ください when buying or ordering it.",
+            examples: [
+              { jp: "すみません、その くつを みせてください。", kanji: "すみません、その靴を見せてください。", romaji: "Sumimasen, sono kutsu o misete kudasai.", en: "Excuse me, please show me those shoes." },
+              { jp: "じゃ、これを ください。", kanji: "じゃ、これをください。", romaji: "Ja, kore o kudasai.", en: "Well then, I'll take this one." },
+              { jp: "あの ネクタイを みせてください。", kanji: "あのネクタイを見せてください。", romaji: "Ano nekutai o misete kudasai.", en: "Please show me that necktie over there." },
+              { jp: "コーヒーを ください。", kanji: "コーヒーをください。", romaji: "Kōhī o kudasai.", en: "Coffee, please." }
+            ]
+          }
+        ],
+        exercises: [
+          {
+            type: "Location",
+            jp: "エレベーターは（　）ですか。",
+            hint: "Where is the elevator?",
+            options: ["だれ", "どこ", "いくら", "なん"],
+            answer: 1,
+            explain: "Use どこ to ask where a place or object is."
+          },
+          {
+            type: "Politeness",
+            jp: "おくには（　）ですか。",
+            hint: "Where are you from? (polite)",
+            options: ["どこ", "どちら", "こちら", "あちら"],
+            answer: 1,
+            explain: "どちら is the polite form of どこ, used when asking someone's country or company."
+          },
+          {
+            type: "Place Word",
+            jp: "うけつけは（　）です。（right here）",
+            hint: "The reception desk is here.",
+            options: ["ここ", "そこ", "あそこ", "どこ"],
+            answer: 0,
+            explain: "ここ means 'here' (where the speaker is)."
+          },
+          {
+            type: "Origin",
+            jp: "これは（　）の ワインですか。— イタリアの ワインです。",
+            hint: "Where is this wine from?",
+            options: ["だれ", "なん", "どこ", "いくら"],
+            answer: 2,
+            explain: "Use どこの 〜 to ask what country or company made something."
+          },
+          {
+            type: "Price",
+            jp: "この ネクタイは（　）ですか。— 3,500えんです。",
+            hint: "How much is this tie?",
+            options: ["なんさい", "いくら", "どちら", "おいくつ"],
+            answer: 1,
+            explain: "いくらですか asks for the price of an item."
+          },
+          {
+            type: "Shopping",
+            jp: "すみません、その くつを（　）。",
+            hint: "Excuse me, please show me those shoes.",
+            options: ["みてください", "みせてください", "そうですか", "ちがいます"],
+            answer: 1,
+            explain: "みせてください means 'please show me'."
+          },
+          {
+            type: "Shopping",
+            jp: "じゃ、この ワインを（　）。",
+            hint: "Well then, I'll take this wine.",
+            options: ["ください", "どちら", "いくら", "すみません"],
+            answer: 0,
+            explain: "〜をください means 'please give me 〜 / I'll take 〜'."
+          },
+          {
+            type: "Vocabulary",
+            jp: "What does 「かいぎしつ」 mean?",
+            hint: "Room in an office building",
+            options: ["Reception desk", "Meeting room", "Stairs", "Classroom"],
+            answer: 1,
+            explain: "かいぎしつ (会議室) means meeting/conference room."
+          },
+          {
+            type: "Vocabulary",
+            jp: "What does 「しょくどう」 mean?",
+            hint: "Where people eat at school or work",
+            options: ["Lobby", "Office", "Canteen / dining hall", "Basement"],
+            answer: 2,
+            explain: "しょくどう (食堂) means canteen or dining hall."
+          },
+          {
+            type: "Numbers",
+            jp: "What number is 「まん（万）」?",
+            hint: "Japanese counting unit",
+            options: ["100", "1,000", "10,000", "100,000"],
+            answer: 2,
+            explain: "ひゃく = 100, せん = 1,000, まん = 10,000."
+          },
+          {
+            type: "Vocabulary",
+            jp: "What does 「うりば」 mean?",
+            hint: "Inside a department store",
+            options: ["Restroom", "Elevator", "Sales counter", "Company"],
+            answer: 2,
+            explain: "うりば (売り場) means sales counter or department."
+          },
+          {
+            type: "Vocabulary",
+            jp: "Which word means 'basement / underground'?",
+            hint: "Usually written 地下",
+            options: ["ちか", "かいだん", "へや", "くつ"],
+            answer: 0,
+            explain: "ちか (地下) means basement or underground."
+          }
+        ]
+      },
+      {
+        id: 4,
+        jp: "第4課",
+        title: "Time & Daily Verbs",
+        summary: "Telling time, days of the week, daily verbs, and past tense.",
+        full: true,
+        vocab: [
+          { no: 1, kana: "おきます", kanji: "起きます", meaning: "get up, wake up", cat: "Verbs" },
+          { no: 2, kana: "ねます", kanji: "寝ます", meaning: "sleep, go to bed", cat: "Verbs" },
+          { no: 3, kana: "はたらきます", kanji: "働きます", meaning: "work", cat: "Verbs" },
+          { no: 4, kana: "やすみます", kanji: "休みます", meaning: "take a rest, take a holiday", cat: "Verbs" },
+          { no: 5, kana: "べんきょうします", kanji: "勉強します", meaning: "study", cat: "Verbs" },
+          { no: 6, kana: "おわります", kanji: "終わります", meaning: "finish", cat: "Verbs" },
+          { no: 7, kana: "デパート", kanji: "", meaning: "department store", cat: "Places" },
+          { no: 8, kana: "ぎんこう", kanji: "銀行", meaning: "bank", cat: "Places" },
+          { no: 9, kana: "ゆうびんきょく", kanji: "郵便局", meaning: "post office", cat: "Places" },
+          { no: 10, kana: "としょかん", kanji: "図書館", meaning: "library", cat: "Places" },
+          { no: 11, kana: "びじゅつかん", kanji: "美術館", meaning: "art museum", cat: "Places" },
+          { no: 12, kana: "でんわばんごう", kanji: "電話番号", meaning: "telephone number", cat: "Particles" },
+          { no: 13, kana: "なんばん", kanji: "何番", meaning: "what number", cat: "Particles" },
+          { no: 14, kana: "いま", kanji: "今", meaning: "now", cat: "Time" },
+          { no: 15, kana: "〜じ", kanji: "〜時", meaning: "〜 o'clock", cat: "Time" },
+          { no: 16, kana: "〜ふん（〜ぷん）", kanji: "〜分", meaning: "〜 minute(s)", cat: "Time" },
+          { no: 17, kana: "はん", kanji: "半", meaning: "half (past)", cat: "Time" },
+          { no: 18, kana: "なんじ", kanji: "何時", meaning: "what time", cat: "Time" },
+          { no: 19, kana: "なんぷん", kanji: "何分", meaning: "what minute", cat: "Time" },
+          { no: 20, kana: "ごぜん", kanji: "午前", meaning: "a.m., morning", cat: "Time" },
+          { no: 21, kana: "ごご", kanji: "午後", meaning: "p.m., afternoon", cat: "Time" },
+          { no: 22, kana: "あさ", kanji: "朝", meaning: "morning", cat: "Time" },
+          { no: 23, kana: "ひる", kanji: "昼", meaning: "daytime, noon", cat: "Time" },
+          { no: 24, kana: "ばん", kanji: "晩", meaning: "night, evening", cat: "Time" },
+          { no: 25, kana: "よる", kanji: "夜", meaning: "night, evening", cat: "Time" },
+          { no: 26, kana: "おととい", kanji: "", meaning: "the day before yesterday", cat: "Time" },
+          { no: 27, kana: "きのう", kanji: "", meaning: "yesterday", cat: "Time" },
+          { no: 28, kana: "きょう", kanji: "", meaning: "today", cat: "Time" },
+          { no: 29, kana: "あした", kanji: "", meaning: "tomorrow", cat: "Time" },
+          { no: 30, kana: "あさって", kanji: "", meaning: "the day after tomorrow", cat: "Time" },
+          { no: 31, kana: "けさ", kanji: "", meaning: "this morning", cat: "Time" },
+          { no: 32, kana: "こんばん", kanji: "今晩", meaning: "this evening, tonight", cat: "Time" },
+          { no: 33, kana: "そちら", kanji: "", meaning: "your place (polite)", cat: "Phrases" },
+          { no: 34, kana: "やすみ", kanji: "休み", meaning: "rest, holiday, day off", cat: "Time" },
+          { no: 35, kana: "ひるやすみ", kanji: "昼休み", meaning: "lunchtime", cat: "Time" },
+          { no: 36, kana: "まいあさ", kanji: "毎朝", meaning: "every morning", cat: "Time" },
+          { no: 37, kana: "まいばん", kanji: "毎晩", meaning: "every night", cat: "Time" },
+          { no: 38, kana: "まいにち", kanji: "毎日", meaning: "every day", cat: "Time" },
+          { no: 39, kana: "たいへんですね", kanji: "大変ですね", meaning: "That's tough, isn't it?", cat: "Phrases" },
+          { no: 40, kana: "ばんごうあんない", kanji: "", meaning: "directory assistance", cat: "Phrases" },
+          { no: 41, kana: "おといあわせのばんごう", kanji: "お問い合わせの番号", meaning: "the number being inquired about", cat: "Phrases" },
+          { no: 42, kana: "〜を おねがいします", kanji: "", meaning: "Please. (ask for a favor)", cat: "Phrases" },
+          { no: 43, kana: "かしこまりました", kanji: "", meaning: "Certainly (sir / madam)", cat: "Phrases" },
+          { no: 44, kana: "げつようび", kanji: "月曜日", meaning: "Monday", cat: "Days" },
+          { no: 45, kana: "かようび", kanji: "火曜日", meaning: "Tuesday", cat: "Days" },
+          { no: 46, kana: "すいようび", kanji: "水曜日", meaning: "Wednesday", cat: "Days" },
+          { no: 47, kana: "もくようび", kanji: "木曜日", meaning: "Thursday", cat: "Days" },
+          { no: 48, kana: "きんようび", kanji: "金曜日", meaning: "Friday", cat: "Days" },
+          { no: 49, kana: "どようび", kanji: "土曜日", meaning: "Saturday", cat: "Days" },
+          { no: 50, kana: "にちようび", kanji: "日曜日", meaning: "Sunday", cat: "Days" },
+          { no: 51, kana: "なんようび", kanji: "何曜日", meaning: "what day of the week", cat: "Days" },
+          { no: 52, kana: "〜から", kanji: "", meaning: "from 〜", cat: "Particles" },
+          { no: 53, kana: "〜まで", kanji: "", meaning: "to / until 〜", cat: "Particles" },
+          { no: 54, kana: "〜と〜", kanji: "", meaning: "〜 and 〜", cat: "Particles" },
+          { no: 55, kana: "ペキン", kanji: "", meaning: "Beijing", cat: "Cities" },
+          { no: 56, kana: "ロンドン", kanji: "", meaning: "London", cat: "Cities" },
+          { no: 57, kana: "バンコク", kanji: "", meaning: "Bangkok", cat: "Cities" },
+          { no: 58, kana: "ロサンゼルス", kanji: "", meaning: "Los Angeles", cat: "Cities" },
+          { no: 59, kana: "えーと", kanji: "", meaning: "well, let me see", cat: "Phrases" }
+        ],
+        grammar: [
+          {
+            id: "l4g1",
+            tag: "Telling Time",
+            pattern: "いま 〜じ 〜ふん です",
+            formula: "いま + (ごぜん / ごご) + 〜じ + 〜ふん(ぷん) / はん + です",
+            note: "States the current time. はん means half past (30 min). Ask with なんじですか ('What time is it?').",
+            examples: [
+              { jp: "いま ごご 4じ はんです。", kanji: "今午後4時半です。", romaji: "Ima gogo yo-ji han desu.", en: "It is 4:30 p.m. now." },
+              { jp: "ロンドンは いま なんじですか。", kanji: "ロンドンは今何時ですか。", romaji: "Rondon wa ima nan-ji desu ka.", en: "What time is it in London now?" },
+              { jp: "ペキンは ごぜん 9じ 15ふんです。", kanji: "ペキンは午前9時15分です。", romaji: "Pekin wa gozen ku-ji jūgo-fun desu.", en: "It is 9:15 a.m. in Beijing." },
+              { jp: "バンコクは いま 7じ 10ぷんです。", kanji: "バンコクは今7時10分です。", romaji: "Bankoku wa ima shichi-ji juppun desu.", en: "It is 7:10 in Bangkok now." }
+            ]
+          },
+          {
+            id: "l4g2",
+            tag: "Verb Tenses",
+            pattern: "V-ます / ません / ました / ませんでした",
+            formula: "Present/Future: ます・ません | Past: ました・ませんでした",
+            note: "The 4 polite verb forms. Negative past always combines ません + でした.",
+            examples: [
+              { jp: "きのう べんきょうしました。", kanji: "昨日勉強しました。", romaji: "Kinō benkyō shimashita.", en: "I studied yesterday." },
+              { jp: "おととい はたらきませんでした。", kanji: "おととい働きませんでした。", romaji: "Ototoi hatarakimasen deshita.", en: "I did not work the day before yesterday." },
+              { jp: "あした やすみます。", kanji: "あした休みます。", romaji: "Ashita yasumimasu.", en: "I will take a day off tomorrow." },
+              { jp: "こんばん べんきょうしません。", kanji: "今晩勉強しません。", romaji: "Konban benkyō shimasen.", en: "I will not study tonight." }
+            ]
+          },
+          {
+            id: "l4g3",
+            tag: "Time Particle",
+            pattern: "Time に V-ます",
+            formula: "Clock time / Day + に + Verb",
+            note: "Use に after specific clock times and days of the week. Do NOT use に with きょう, あした, きのう, けさ, まいにち, etc.",
+            examples: [
+              { jp: "まいあさ 6じに おきます。", kanji: "毎朝6時に起きます。", romaji: "Maiasa roku-ji ni okimasu.", en: "I wake up at 6 every morning." },
+              { jp: "あした べんきょうします。", kanji: "あした勉強します。", romaji: "Ashita benkyō shimasu.", en: "I will study tomorrow. (no に)" },
+              { jp: "まいばん 11じに ねます。", kanji: "毎晩11時に寝ます。", romaji: "Maiban jūichi-ji ni nemasu.", en: "I go to bed at 11 every night." },
+              { jp: "きんようびに おわります。", kanji: "金曜日に終わります。", romaji: "Kin'yōbi ni owarimasu.", en: "It finishes on Friday." }
+            ]
+          },
+          {
+            id: "l4g4",
+            tag: "Time Range",
+            pattern: "N1 から N2 まで",
+            formula: "Start + から + End + まで",
+            note: "Means 'from [start] to/until [end]' for time or place. から and まで can also be used alone.",
+            examples: [
+              { jp: "ぎんこうは 9じから 3じまでです。", kanji: "銀行は9時から3時までです。", romaji: "Ginkō wa ku-ji kara san-ji made desu.", en: "The bank is open from 9 to 3." },
+              { jp: "ひるやすみは 12じからです。", kanji: "昼休みは12時からです。", romaji: "Hiruyasumi wa jūni-ji kara desu.", en: "Lunch break starts from 12 o'clock." },
+              { jp: "としょかんは 5じまでです。", kanji: "図書館は5時までです。", romaji: "Toshokan wa go-ji made desu.", en: "The library is open until 5 o'clock." },
+              { jp: "げつようびから きんようびまで はたらきます。", kanji: "月曜日から金曜日まで働きます。", romaji: "Getsuyōbi kara kinyōbi made hatarakimasu.", en: "I work from Monday to Friday." }
+            ]
+          },
+          {
+            id: "l4g5",
+            tag: "Connecting Nouns",
+            pattern: "N1 と N2",
+            formula: "Noun 1 + と + Noun 2",
+            note: "Connects nouns in an exhaustive list meaning 'and'. Do not use と to connect two sentences.",
+            examples: [
+              { jp: "ぎんこうの やすみは どようびと にちようびです。", kanji: "銀行の休みは土曜日と日曜日です。", romaji: "Ginkō no yasumi wa doyōbi to nichiyōbi desu.", en: "The bank is closed on Saturday and Sunday." },
+              { jp: "ゆうびんきょくと ぎんこうは あそこです。", kanji: "郵便局と銀行はあそこです。", romaji: "Yūbinkyoku to ginkō wa asoko desu.", en: "The post office and the bank are over there." },
+              { jp: "あさと よる、べんきょうします。", kanji: "朝と夜、勉強します。", romaji: "Asa to yoru, benkyō shimasu.", en: "I study in the morning and at night." },
+              { jp: "きょうは すいようびと もくようびの あいだです。", kanji: "今日は水曜日と木曜日の間です。", romaji: "Kyō wa suiyōbi to mokuyōbi no aida desu.", en: "Today is between Wednesday and Thursday." }
+            ]
+          },
+          {
+            id: "l4g6",
+            tag: "Particle ね",
+            pattern: "Sentence + ね",
+            formula: "Statement + ね (soft agreement / sympathy)",
+            note: "Added at the end to express sympathy or confirm shared feeling (e.g., たいへんですね).",
+            examples: [
+              { jp: "まいばん 10じまで はたらきます。— たいへんですね。", kanji: "毎晩10時まで働きます。— 大変ですね。", romaji: "Maiban jū-ji made hatarakimasu. — Taihen desu ne.", en: "I work until 10 every night. — That's tough, isn't it?" },
+              { jp: "あしたは やすみですね。", kanji: "あしたは休みですね。", romaji: "Ashita wa yasumi desu ne.", en: "Tomorrow is a holiday, isn't it?" },
+              { jp: "まいにち べんきょうしますね。", kanji: "毎日勉強しますね。", romaji: "Mainichi benkyō shimasu ne.", en: "You study every day, don't you?" },
+              { jp: "9じから 12じまで かいぎですね。", kanji: "9時から12時まで会議ですね。", romaji: "Ku-ji kara jūni-ji made kaigi desu ne.", en: "The meeting is from 9 to 12, right?" }
+            ]
+          }
+        ],
+        exercises: [
+          {
+            type: "Telling Time",
+            jp: "いま（　）ですか。— 4じ はんです。",
+            hint: "What time is it now? — It is 4:30.",
+            options: ["なんようび", "なんじ", "なんばん", "いくら"],
+            answer: 1,
+            explain: "なんじ (何時) asks 'what time'."
+          },
+          {
+            type: "Time Particle",
+            jp: "まいあさ 6じ（　）おきます。",
+            hint: "I wake up at 6 o'clock every morning.",
+            options: ["は", "に", "の", "を"],
+            answer: 1,
+            explain: "Specific clock times like 6じ take the particle に."
+          },
+          {
+            type: "Days",
+            jp: "（　）は げつようびです。きのうは にちようびでした。",
+            hint: "Today is Monday. Yesterday was Sunday.",
+            options: ["きのう", "きょう", "あした", "おととい"],
+            answer: 1,
+            explain: "If yesterday was Sunday, today (きょう) is Monday."
+          },
+          {
+            type: "Time Range",
+            jp: "ぎんこうは 9じ（　）3じまでです。",
+            hint: "The bank is open from 9 to 3.",
+            options: ["まで", "に", "から", "と"],
+            answer: 2,
+            explain: "から marks the starting point ('from 9 o'clock')."
+          },
+          {
+            type: "Connecting Nouns",
+            jp: "やすみは どようび（　）にちようびです。",
+            hint: "My days off are Saturday and Sunday.",
+            options: ["と", "に", "から", "は"],
+            answer: 0,
+            explain: "と connects two nouns meaning 'and'."
+          },
+          {
+            type: "Past Tense",
+            jp: "きのう にほんごを べんきょう（　）。",
+            hint: "I studied Japanese yesterday.",
+            options: ["します", "しません", "しました", "でした"],
+            answer: 2,
+            explain: "きのう (yesterday) requires the affirmative past tense: しました."
+          },
+          {
+            type: "Negative Past",
+            jp: "おととい はたらき（　）。",
+            hint: "I did not work the day before yesterday.",
+            options: ["ます", "ません", "ました", "ませんでした"],
+            answer: 3,
+            explain: "Use 〜ませんでした for polite negative past ('did not')."
+          },
+          {
+            type: "Particle Rule",
+            jp: "Which sentence correctly leaves out 「に」 after the time word?",
+            hint: "Words like まいにち / きょう / あした don't take に",
+            options: ["6じ べんきょうします。", "まいにち べんきょうします。", "げつようび きます。", "10じはん ねます。"],
+            answer: 1,
+            explain: "まいにち (every day) does not take the particle に."
+          },
+          {
+            type: "Days of Week",
+            jp: "What day is 「もくようび（木曜日）」?",
+            hint: "Middle of the workweek",
+            options: ["Tuesday", "Wednesday", "Thursday", "Friday"],
+            answer: 2,
+            explain: "もくようび (木曜日) is Thursday."
+          },
+          {
+            type: "Vocabulary",
+            jp: "What does 「ゆうびんきょく」 mean?",
+            hint: "Place to send letters and parcels",
+            options: ["Bank", "Library", "Post office", "Department store"],
+            answer: 2,
+            explain: "ゆうびんきょく (郵便局) means post office."
+          },
+          {
+            type: "Vocabulary",
+            jp: "What does 「びじゅつかん」 mean?",
+            hint: "Cultural building",
+            options: ["Art museum", "Library", "Bank", "Hospital"],
+            answer: 0,
+            explain: "びじゅつかん (美術館) means art museum."
+          },
+          {
+            type: "Expression",
+            jp: "What does 「たいへんですね」 mean?",
+            hint: "Used to show sympathy",
+            options: ["Certainly, sir.", "Well, let me see…", "That's tough, isn't it?", "What time is it?"],
+            answer: 2,
+            explain: "たいへんですね (大変ですね) expresses sympathy for someone's hard work or trouble."
+          }
+        ]
+      },
+      {
+        id: 5,
+        jp: "第5課",
+        title: "Travel & Movement",
+        summary: "Going, coming, returning, transportation, dates, and trains.",
+        full: true,
+        vocab: [
+          { no: 1, kana: "〜ばんせん", kanji: "〜番線", meaning: "platform 〜", cat: "Trains" },
+          { no: 2, kana: "いきます", kanji: "行きます", meaning: "go", cat: "Verbs" },
+          { no: 3, kana: "きます", kanji: "来ます", meaning: "come", cat: "Verbs" },
+          { no: 4, kana: "かえります", kanji: "帰ります", meaning: "go home, return", cat: "Verbs" },
+          { no: 5, kana: "がっこう", kanji: "学校", meaning: "school", cat: "Places" },
+          { no: 6, kana: "スーパー", kanji: "", meaning: "supermarket", cat: "Places" },
+          { no: 7, kana: "えき", kanji: "駅", meaning: "railway station", cat: "Places" },
+          { no: 8, kana: "ひこうき", kanji: "飛行機", meaning: "airplane", cat: "Transport" },
+          { no: 9, kana: "ふね", kanji: "船", meaning: "ship, boat", cat: "Transport" },
+          { no: 10, kana: "でんしゃ", kanji: "電車", meaning: "train", cat: "Transport" },
+          { no: 11, kana: "ちかてつ", kanji: "地下鉄", meaning: "subway", cat: "Transport" },
+          { no: 12, kana: "しんかんせん", kanji: "新幹線", meaning: "Shinkansen (bullet train)", cat: "Transport" },
+          { no: 13, kana: "バス", kanji: "", meaning: "bus", cat: "Transport" },
+          { no: 14, kana: "タクシー", kanji: "", meaning: "taxi", cat: "Transport" },
+          { no: 15, kana: "じてんしゃ", kanji: "自転車", meaning: "bicycle", cat: "Transport" },
+          { no: 16, kana: "あるいて", kanji: "歩いて", meaning: "on foot (walk)", cat: "Transport" },
+          { no: 17, kana: "ひと", kanji: "人", meaning: "person, people", cat: "People" },
+          { no: 18, kana: "ともだち", kanji: "友達", meaning: "friend", cat: "People" },
+          { no: 19, kana: "かれ", kanji: "彼", meaning: "he, boyfriend", cat: "People" },
+          { no: 20, kana: "かのじょ", kanji: "彼女", meaning: "she, girlfriend", cat: "People" },
+          { no: 21, kana: "かぞく", kanji: "家族", meaning: "family", cat: "People" },
+          { no: 22, kana: "せんしゅう", kanji: "先週", meaning: "last week", cat: "Time" },
+          { no: 23, kana: "こんしゅう", kanji: "今週", meaning: "this week", cat: "Time" },
+          { no: 24, kana: "らいしゅう", kanji: "来週", meaning: "next week", cat: "Time" },
+          { no: 25, kana: "せんげつ", kanji: "先月", meaning: "last month", cat: "Time" },
+          { no: 26, kana: "こんげつ", kanji: "今月", meaning: "this month", cat: "Time" },
+          { no: 27, kana: "らいげつ", kanji: "来月", meaning: "next month", cat: "Time" },
+          { no: 28, kana: "きょねん", kanji: "去年", meaning: "last year", cat: "Time" },
+          { no: 29, kana: "ことし", kanji: "", meaning: "this year", cat: "Time" },
+          { no: 30, kana: "らいねん", kanji: "来年", meaning: "next year", cat: "Time" },
+          { no: 31, kana: "〜がつ", kanji: "〜月", meaning: "〜 month (of the year)", cat: "Dates" },
+          { no: 32, kana: "なんがつ", kanji: "何月", meaning: "what month", cat: "Dates" },
+          { no: 33, kana: "ついたち", kanji: "1日", meaning: "1st day of the month", cat: "Dates" },
+          { no: 34, kana: "ふつか", kanji: "2日", meaning: "2nd day, 2 days", cat: "Dates" },
+          { no: 35, kana: "みっか", kanji: "3日", meaning: "3rd day, 3 days", cat: "Dates" },
+          { no: 36, kana: "よっか", kanji: "4日", meaning: "4th day, 4 days", cat: "Dates" },
+          { no: 37, kana: "いつか", kanji: "5日", meaning: "5th day, 5 days", cat: "Dates" },
+          { no: 38, kana: "むいか", kanji: "6日", meaning: "6th day, 6 days", cat: "Dates" },
+          { no: 39, kana: "なのか", kanji: "7日", meaning: "7th day, 7 days", cat: "Dates" },
+          { no: 40, kana: "ようか", kanji: "8日", meaning: "8th day, 8 days", cat: "Dates" },
+          { no: 41, kana: "ここのか", kanji: "9日", meaning: "9th day, 9 days", cat: "Dates" },
+          { no: 42, kana: "とおか", kanji: "10日", meaning: "10th day, 10 days", cat: "Dates" },
+          { no: 43, kana: "じゅうよっか", kanji: "14日", meaning: "14th day, 14 days", cat: "Dates" },
+          { no: 44, kana: "はつか", kanji: "20日", meaning: "20th day, 20 days", cat: "Dates" },
+          { no: 45, kana: "にじゅうよっか", kanji: "24日", meaning: "24th day, 24 days", cat: "Dates" },
+          { no: 46, kana: "〜にち", kanji: "〜日", meaning: "〜 day of the month / 〜 days", cat: "Dates" },
+          { no: 47, kana: "なんにち", kanji: "何日", meaning: "what day of the month, how many days", cat: "Dates" },
+          { no: 48, kana: "いつ", kanji: "", meaning: "when", cat: "Time" },
+          { no: 49, kana: "たんじょうび", kanji: "誕生日", meaning: "birthday", cat: "Time" },
+          { no: 50, kana: "ふつう", kanji: "普通", meaning: "local train (stops at every station)", cat: "Trains" },
+          { no: 51, kana: "きゅうこう", kanji: "急行", meaning: "express / rapid train", cat: "Trains" },
+          { no: 52, kana: "とっきゅう", kanji: "特急", meaning: "limited express train", cat: "Trains" },
+          { no: 53, kana: "つぎの", kanji: "次の", meaning: "next", cat: "Trains" },
+          { no: 54, kana: "どういたしまして", kanji: "", meaning: "You're welcome. / Don't mention it.", cat: "Phrases" }
+        ],
+        grammar: [
+          {
+            id: "l5g1",
+            tag: "Direction へ",
+            pattern: "Place へ 行きます / 来ます / 帰ります",
+            formula: "Destination + へ + Movement Verb",
+            note: "Marks the direction or destination of movement. The particle へ is always pronounced 'e'.",
+            examples: [
+              { jp: "らいしゅう きょうとへ いきます。", kanji: "来週京都へ行きます。", romaji: "Raishū Kyōto e ikimasu.", en: "I will go to Kyoto next week." },
+              { jp: "うちへ かえります。", kanji: "うちへ帰ります。", romaji: "Uchi e kaerimasu.", en: "I will go home." },
+              { jp: "きのう スーパーへ いきました。", kanji: "昨日スーパーへ行きました。", romaji: "Kinō sūpā e ikimashita.", en: "I went to the supermarket yesterday." },
+              { jp: "ともだちが にほんへ きます。", kanji: "友達が日本へ来ます。", romaji: "Tomodachi ga Nihon e kimasu.", en: "My friend is coming to Japan." }
+            ]
+          },
+          {
+            id: "l5g2",
+            tag: "Total Negation",
+            pattern: "どこへも 行きません",
+            formula: "Question word + (Particle) + も + Negative Verb",
+            note: "Expresses 'not anywhere' when paired with a negative verb. The へ can be omitted (どこも いきません).",
+            examples: [
+              { jp: "きのう どこへも いきませんでした。", kanji: "昨日どこへも行きませんでした。", romaji: "Kinō doko e mo ikimasen deshita.", en: "I didn't go anywhere yesterday." },
+              { jp: "にちようび どこも いきません。", kanji: "日曜日どこも行きません。", romaji: "Nichiyōbi doko mo ikimasen.", en: "I'm not going anywhere on Sunday." },
+              { jp: "せんしゅう どこへも いきませんでした。", kanji: "先週どこへも行きませんでした。", romaji: "Senshū doko e mo ikimasen deshita.", en: "I didn't go anywhere last week." },
+              { jp: "あしたは どこへも いきません。うちで やすみます。", kanji: "あしたはどこへも行きません。うちで休みます。", romaji: "Ashita wa doko e mo ikimasen. Uchi de yasumimasu.", en: "I'm not going anywhere tomorrow. I'll rest at home." }
+            ]
+          },
+          {
+            id: "l5g3",
+            tag: "Means of Transport",
+            pattern: "Vehicle で 行きます",
+            formula: "Transport + で + Movement Verb (exception: あるいて)",
+            note: "で marks the vehicle or means of transportation. Exception: for 'on foot' (あるいて), do NOT add で.",
+            examples: [
+              { jp: "でんしゃで かいしゃへ いきます。", kanji: "電車で会社へ行きます。", romaji: "Densha de kaisha e ikimasu.", en: "I go to the office by train." },
+              { jp: "えきから あるいて かえります。", kanji: "駅から歩いて帰ります。", romaji: "Eki kara aruite kaerimasu.", en: "I walk home from the station. (no で)" },
+              { jp: "ひこうきで にほんへ きました。", kanji: "飛行機で日本へ来ました。", romaji: "Hikōki de Nihon e kimashita.", en: "I came to Japan by airplane." },
+              { jp: "じてんしゃで がっこうへ いきます。", kanji: "自転車で学校へ行きます。", romaji: "Jitensha de gakkō e ikimasu.", en: "I go to school by bicycle." }
+            ]
+          },
+          {
+            id: "l5g4",
+            tag: "Companion と",
+            pattern: "Person と 行きます",
+            formula: "Person + と + Verb",
+            note: "と marks the person or people you do an action with. When going alone, say ひとりで (no と).",
+            examples: [
+              { jp: "かぞくと にほんへ きました。", kanji: "家族と日本へ来ました。", romaji: "Kazoku to Nihon e kimashita.", en: "I came to Japan with my family." },
+              { jp: "ひとりで スーパーへ いきます。", kanji: "一人でスーパーへ行きます。", romaji: "Hitori de sūpā e ikimasu.", en: "I go to the supermarket alone." },
+              { jp: "ともだちと きょうとへ いきました。", kanji: "友達と京都へ行きました。", romaji: "Tomodachi to Kyōto e ikimashita.", en: "I went to Kyoto with a friend." },
+              { jp: "かのじょと しんかんせんで いきます。", kanji: "彼女と新幹線で行きます。", romaji: "Kanojo to shinkansen de ikimasu.", en: "I'm going with my girlfriend by Shinkansen." }
+            ]
+          },
+          {
+            id: "l5g5",
+            tag: "Dates & いつ",
+            pattern: "いつ 〜ますか / Date に 〜",
+            formula: "Specific date (月・日) + に | いつ (no に)",
+            note: "Specific dates take に (e.g., 3がつ 15にちに). The question word いつ ('when') never takes に.",
+            examples: [
+              { jp: "いつ にほんへ きましたか。— 3がつ はつかに きました。", kanji: "いつ日本へ来ましたか。— 3月20日に来ました。", romaji: "Itsu Nihon e kimashita ka. — San-gatsu hatsuka ni kimashita.", en: "When did you come to Japan? — I came on March 20th." },
+              { jp: "たんじょうびは 6がつ 14か（じゅうよっか）です。", kanji: "誕生日は6月14日です。", romaji: "Tanjōbi wa roku-gatsu jūyokka desu.", en: "My birthday is June 14th." },
+              { jp: "らいねんの 4がつに くにへ かえります。", kanji: "来年の4月に国へ帰ります。", romaji: "Rainen no shi-gatsu ni kuni e kaerimasu.", en: "I will return to my country in April next year." },
+              { jp: "いつ かいしゃへ いきますか。— あした いきます。", kanji: "いつ会社へ行きますか。— あした行きます。", romaji: "Itsu kaisha e ikimasu ka. — Ashita ikimasu.", en: "When are you going to the office? — I'm going tomorrow." }
+            ]
+          },
+          {
+            id: "l5g6",
+            tag: "Particle よ",
+            pattern: "Sentence + よ",
+            formula: "Statement + よ (new information)",
+            note: "Added at the end to emphasize information you believe the listener doesn't know yet.",
+            examples: [
+              { jp: "つぎの でんしゃは ふつうですよ。", kanji: "次の電車は普通ですよ。", romaji: "Tsugi no densha wa futsū desu yo.", en: "Just so you know, the next train is a local train." },
+              { jp: "しんかんせんは 5ばんせんですよ。", kanji: "新幹線は5番線ですよ。", romaji: "Shinkansen wa go-bansen desu yo.", en: "The Shinkansen is on platform 5." },
+              { jp: "きょうは がっこうが やすみですよ。", kanji: "今日は学校が休みですよ。", romaji: "Kyō wa gakkō ga yasumi desu yo.", en: "School is closed today, you know." },
+              { jp: "この バスは えきへ いきますよ。", kanji: "このバスは駅へ行きますよ。", romaji: "Kono basu wa eki e ikimasu yo.", en: "This bus goes to the station." }
+            ]
+          },
+          {
+            id: "l5g7",
+            tag: "Agreement",
+            pattern: "そうですね",
+            formula: "A: Statement / Proposal → B: そうですね。",
+            note: "Used to politely agree with what the other person said ('Yes, that's right / I agree') or pause while thinking ('Let me see…'). Unlike そうですか (learning new info), そうですね shows shared agreement.",
+            examples: [
+              { jp: "しんかんせんは はやいですね。— そうですね。", kanji: "新幹線は速いですね。— そうですね。", romaji: "Shinkansen wa hayai desu ne. — Sō desu ne.", en: "The Shinkansen is fast, isn't it? — Yes, it is." },
+              { jp: "きょねんは たのしかったですね。— そうですね。", kanji: "去年は楽しかったですね。— そうですね。", romaji: "Kyonen wa tanoshikatta desu ne. — Sō desu ne.", en: "Last year was fun, wasn't it? — Yes, it was." },
+              { jp: "あしたは たんじょうびですね。— そうですね。", kanji: "あしたは誕生日ですね。— そうですね。", romaji: "Ashita wa tanjōbi desu ne. — Sō desu ne.", en: "Tomorrow is your birthday, isn't it? — That's right." },
+              { jp: "いつ いきますか。— そうですね、らいしゅう いきます。", kanji: "いつ行きますか。— そうですね、来週行きます。", romaji: "Itsu ikimasu ka. — Sō desu ne, raishū ikimasu.", en: "When will you go? — Let me see… I'll go next week." }
+            ]
+          }
+        ],
+        exercises: [
+          {
+            type: "Direction",
+            jp: "らいしゅう きょうと（　）いきます。",
+            hint: "Next week I will go to Kyoto.",
+            options: ["を", "へ", "で", "と"],
+            answer: 1,
+            explain: "Use へ (pronounced e) to mark the destination of movement."
+          },
+          {
+            type: "Transport",
+            jp: "でんしゃ（　）かいしゃへ いきます。",
+            hint: "I go to the company by train.",
+            options: ["に", "へ", "で", "を"],
+            answer: 2,
+            explain: "Use で after vehicles like でんしゃ to show means of transport."
+          },
+          {
+            type: "Exception",
+            jp: "えきから（　）かえります。",
+            hint: "I walk home from the station. (no で)",
+            options: ["あるいて", "あるいてで", "じてんしゃ", "タクシー"],
+            answer: 0,
+            explain: "あるいて means 'on foot' and does not take the particle で."
+          },
+          {
+            type: "Companion",
+            jp: "かぞく（　）にほんへ きました。",
+            hint: "I came to Japan with my family.",
+            options: ["で", "へ", "と", "に"],
+            answer: 2,
+            explain: "Use と to mark the person you do an action with."
+          },
+          {
+            type: "Negative",
+            jp: "きのう どこ（　）いきませんでした。",
+            hint: "I didn't go anywhere yesterday.",
+            options: ["へ", "へも", "で", "から"],
+            answer: 1,
+            explain: "どこへも + negative verb means 'not anywhere'."
+          },
+          {
+            type: "Question Word",
+            jp: "（　）にほんへ きましたか。— 3がつ はつかに きました。",
+            hint: "When did you come to Japan?",
+            options: ["いつ", "いくら", "だれ", "なんばん"],
+            answer: 0,
+            explain: "いつ asks 'when' and never takes the particle に."
+          },
+          {
+            type: "Dates",
+            jp: "What date is 「はつか（20日）」?",
+            hint: "Irregular Japanese day reading",
+            options: ["2nd day", "10th day", "14th day", "20th day"],
+            answer: 3,
+            explain: "はつか (20日) is the 20th day of the month (or 20 days)."
+          },
+          {
+            type: "Dates",
+            jp: "What date is 「みっか（3日）」?",
+            hint: "Early days of the month",
+            options: ["2nd day", "3rd day", "4th day", "8th day"],
+            answer: 1,
+            explain: "みっか (3日) is the 3rd day of the month (or 3 days)."
+          },
+          {
+            type: "Verb",
+            jp: "What does 「かえります」 mean?",
+            hint: "Movement verb",
+            options: ["Go", "Come", "Go home / return", "Finish"],
+            answer: 2,
+            explain: "かえります (帰ります) means 'go home' or 'return'."
+          },
+          {
+            type: "Train Type",
+            jp: "What does 「とっきゅう（特急）」 mean?",
+            hint: "Fastest regular train class",
+            options: ["Local train", "Rapid / express train", "Limited express train", "Subway"],
+            answer: 2,
+            explain: "ふつう = local, きゅうこう = express, とっきゅう = limited express."
+          },
+          {
+            type: "Time",
+            jp: "What does 「らいげつ（来月）」 mean?",
+            hint: "Month word",
+            options: ["Last month", "This month", "Next month", "Next week"],
+            answer: 2,
+            explain: "らいげつ (来月) means next month."
+          },
+          {
+            type: "Phrase",
+            jp: "When someone says 「ありがとうございます」, how do you reply?",
+            hint: "You're welcome.",
+            options: ["どういたしまして", "かしこまりました", "しつれいですが", "おいくつですか"],
+            answer: 0,
+            explain: "どういたしまして means 'You're welcome' / 'Don't mention it'."
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // SAFE LOCAL STORAGE (works cleanly even on restricted mobile file:// views)
+    // =========================================================================
+    const STORE_KEY = "jlpt_n5_study_state_v1";
+
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return {
+        theme: null,
+        learned: {},       // { "1-1": true, ... }
+        grammarDone: {},   // { "l1g1": true, ... }
+        bestScore: {}      // { "1-mix": { score: 10, total: 12 }, ... }
+      };
+    }
+
+    const progress = loadProgress();
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify(progress));
+      } catch (e) {}
+    }
+
+    // Theme setup
+    function applyTheme(theme) {
+      const resolved = theme || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.setAttribute("data-theme", resolved);
+      document.getElementById("themeLabel").textContent = resolved === "dark" ? "Light" : "Dark";
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", resolved === "dark" ? "#111318" : "#f7f6f2");
+    }
+
+    applyTheme(progress.theme);
+
+    // =========================================================================
+    // APP STATE
+    // =========================================================================
+    const state = {
+      view: "home",          // "home" | "vocab" | "grammar" | "exercise"
+      lessonId: 1,
+      catFilter: "All",
+      search: "",
+      onlyUnlearned: false,
+      showKanji: true,
+      showRomaji: true,
+      jpToEn: true,
+      cardIdx: 0,
+      flipped: false,
+      shuffledOrder: null,   // null or array of vocab indices
+      quizMode: "mix",       // "mix" | "vocab"
+      vocabDrillQs: [],
+      quizIdx: 0,
+      quizSelected: null,
+      quizChecked: false,
+      quizScore: 0,
+      quizWrong: [],
+      quizDone: false
+    };
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function currentLesson() {
+      return LESSONS.find(l => l.id === state.lessonId) || LESSONS[0];
+    }
+
+    function vocabKey(lessonId, no) {
+      return `${lessonId}-${no}`;
+    }
+
+    function lessonLearnedCount(lesson) {
+      return lesson.vocab.filter(v => progress.learned[vocabKey(lesson.id, v.no)]).length;
+    }
+
+    function lessonGrammarDoneCount(lesson) {
+      return lesson.grammar.filter(g => progress.grammarDone[g.id]).length;
+    }
+
+    function getFilteredVocab(lesson) {
+      const q = state.search.trim().toLowerCase();
+      return lesson.vocab.filter(v => {
+        if (state.catFilter !== "All" && v.cat !== state.catFilter) return false;
+        if (state.onlyUnlearned && progress.learned[vocabKey(lesson.id, v.no)]) return false;
+        if (q) {
+          const hay = `${v.no} ${v.kana} ${v.kanji} ${v.meaning} ${v.cat}`.toLowerCase();
+          return hay.includes(q);
+        }
+        return true;
+      });
+    }
+
+    function buildVocabDrill(lesson, count = 10) {
+      const pool = [...lesson.vocab];
+      // Shuffle pool
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      const selected = pool.slice(0, Math.min(count, pool.length));
+      return selected.map(target => {
+        const usedMeanings = new Set([target.meaning.toLowerCase()]);
+        const distractors = [];
+        const candidates = [...lesson.vocab].sort(() => Math.random() - 0.5);
+        for (const c of candidates) {
+          if (distractors.length >= 3) break;
+          if (c.no === target.no) continue;
+          const m = c.meaning.toLowerCase();
+          if (usedMeanings.has(m)) continue;
+          usedMeanings.add(m);
+          distractors.push(c);
+        }
+        const opts = [target, ...distractors].sort(() => Math.random() - 0.5);
+        const answerIdx = opts.findIndex(o => o.no === target.no);
+        return {
+          type: `Vocab #${target.no}`,
+          jp: state.showKanji && target.kanji ? `${target.kana}（${target.kanji}）` : target.kana,
+          hint: "Choose the correct English meaning",
+          options: opts.map(o => o.meaning),
+          answer: answerIdx,
+          explain: `${target.kana}${target.kanji ? "（" + target.kanji + "）" : ""} = ${target.meaning}.`
+        };
+      });
+    }
+
+    function currentQuizList(lesson) {
+      if (state.quizMode === "vocab") return state.vocabDrillQs;
+      return lesson.exercises;
+    }
+
+    function resetQuiz(mode) {
+      const lesson = currentLesson();
+      if (mode) state.quizMode = mode;
+      if (state.quizMode === "vocab") {
+        state.vocabDrillQs = buildVocabDrill(lesson, 10);
+      }
+      state.quizIdx = 0;
+      state.quizSelected = null;
+      state.quizChecked = false;
+      state.quizScore = 0;
+      state.quizWrong = [];
+      state.quizDone = false;
+    }
+
+    // =========================================================================
+    // RENDERING
+    // =========================================================================
+    function updateChrome() {
+      const lesson = currentLesson();
+      const titleEl = document.getElementById("headerTitle");
+      const subEl = document.getElementById("headerSub");
+
+      if (state.view === "home") {
+        titleEl.textContent = "JLPT N5 Practice";
+        subEl.textContent = "Lessons 1–5 · Offline Ready";
+      } else {
+        titleEl.textContent = `Lesson ${lesson.id} · ${lesson.jp}`;
+        subEl.textContent = lesson.title;
+      }
+
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.nav === state.view);
+      });
+    }
+
+    function renderLessonStrip() {
+      return `
+        <div class="scroll-strip" aria-label="Switch lesson">
+          ${LESSONS.map(l => `
+            <button type="button" class="lesson-chip ${l.id === state.lessonId ? "active" : ""}" onclick="openLesson(${l.id}, '${state.view}')">
+              L${l.id}${l.full ? " ★" : ""}
+            </button>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function renderSubTabs(lesson) {
+      const learned = lessonLearnedCount(lesson);
+      const gDone = lessonGrammarDoneCount(lesson);
+      return `
+        <div class="sub-tabs">
+          <button type="button" class="sub-tab ${state.view === "vocab" ? "active" : ""}" onclick="switchTab('vocab')">
+            <span>Vocab</span>
+            <span class="sub-meta tabular">${learned}/${lesson.vocab.length}</span>
+          </button>
+          <button type="button" class="sub-tab ${state.view === "grammar" ? "active" : ""}" onclick="switchTab('grammar')">
+            <span>Grammar</span>
+            <span class="sub-meta tabular">${gDone}/${lesson.grammar.length}</span>
+          </button>
+          <button type="button" class="sub-tab ${state.view === "exercise" ? "active" : ""}" onclick="switchTab('exercise')">
+            <span>Exercise</span>
+            <span class="sub-meta tabular">${lesson.exercises.length} Qs</span>
+          </button>
+        </div>
+      `;
+    }
+
+    function renderHome() {
+      const totalWords = LESSONS.reduce((s, l) => s + l.vocab.length, 0);
+      const learnedWords = LESSONS.reduce((s, l) => s + lessonLearnedCount(l), 0);
+      const pct = totalWords ? Math.round((learnedWords / totalWords) * 100) : 0;
+
+      const fullLessons = LESSONS.filter(l => l.full);
+      const previewCount = LESSONS.length - fullLessons.length;
+      const latest = fullLessons[fullLessons.length - 1] || LESSONS[0];
+      const fullLearned = fullLessons.reduce((s, l) => s + lessonLearnedCount(l), 0);
+      const fullTotal = fullLessons.reduce((s, l) => s + l.vocab.length, 0);
+      const statusText = previewCount
+        ? `Lessons 1–${fullLessons.length} full · ${fullLessons.length + 1}–${LESSONS.length} preview`
+        : `All ${LESSONS.length} lessons complete`;
+
+      return `
+        <section class="card stack-sm">
+          <div class="row-between">
+            <div>
+              <h1 style="margin:0; font-size:19px; font-weight:800;">My N5 Study Notebook</h1>
+              <p class="muted text-xs" style="margin:2px 0 0;">Saved offline progress · Works without internet</p>
+            </div>
+            <span class="pill pill-success tabular">${pct}% learned</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width:${pct}%"></div>
+          </div>
+          <div class="row-between text-xs muted">
+            <span class="tabular">${learnedWords} / ${totalWords} words marked learned</span>
+            <span>${statusText}</span>
+          </div>
+        </section>
+
+        <section class="card card-accent row-between">
+          <div style="min-width:0;">
+            <div class="text-xs font-bold" style="color:var(--primary);">Latest Full Set</div>
+            <div class="text-sm font-bold">Lesson ${latest.id} · ${escapeHtml(latest.title)}</div>
+            <div class="text-xs muted tabular">${fullLearned}/${fullTotal} words learned across L1–L${fullLessons.length} · ${latest.grammar.length} grammar · ${latest.exercises.length} quiz</div>
+          </div>
+          <button type="button" class="btn btn-primary" onclick="openLesson(${latest.id}, 'vocab')" style="flex-shrink:0;">
+            Open L${latest.id} →
+          </button>
+        </section>
+
+        <section class="stack-sm">
+          <div class="row-between" style="padding: 0 2px;">
+            <span class="section-label">Lessons 1–5</span>
+            <span class="text-xs muted">Vocab · Grammar · Exercise</span>
+          </div>
+
+          ${LESSONS.map(l => {
+            const lLearned = lessonLearnedCount(l);
+            const best = progress.bestScore[`${l.id}-mix`];
+            return `
+              <div class="card">
+                <button type="button" class="lesson-header-btn" onclick="openLesson(${l.id}, 'vocab')">
+                  <div style="display:flex; gap:12px; align-items:flex-start; min-width:0;">
+                    <div class="lesson-badge ${l.full ? "lesson-badge-full" : ""}">L${l.id}</div>
+                    <div style="min-width:0;">
+                      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+                        <span class="text-sm font-bold">Lesson ${l.id}: ${escapeHtml(l.title)}</span>
+                        <span class="text-xs muted">${l.jp}</span>
+                      </div>
+                      <p class="text-xs muted" style="margin:3px 0 0;">${escapeHtml(l.summary)}</p>
+                      <div class="toolbar" style="margin-top:6px; gap:6px;">
+                        ${l.full
+                          ? `<span class="pill pill-success">Full Set · ${l.vocab.length} words</span>`
+                          : `<span class="pill pill-warning">Starter preview</span>`
+                        }
+                        ${best ? `<span class="pill pill-primary tabular">Best: ${best.score}/${best.total}</span>` : ""}
+                      </div>
+                    </div>
+                  </div>
+                </button>
+                <div class="lesson-actions">
+                  <button type="button" onclick="openLesson(${l.id}, 'vocab')" class="tabular">Vocab (${lLearned}/${l.vocab.length})</button>
+                  <button type="button" onclick="openLesson(${l.id}, 'grammar')" class="tabular">Grammar (${l.grammar.length})</button>
+                  <button type="button" onclick="openLesson(${l.id}, 'exercise')" class="tabular">Exercise (${l.exercises.length})</button>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </section>
+
+        <div class="notice">
+          <strong>Tip for traveling:</strong> All 5 lessons (246 words, 31 grammar patterns with romaji, and 60 quiz questions + random vocab drills) are saved inside this single offline HTML file. Save or bookmark it on your phone — your learned words, grammar checks, best scores, and theme preference persist locally on your device.
+        </div>
+      `;
+    }
+
+    function renderVocab(lesson) {
+      const cats = ["All", ...new Set(lesson.vocab.map(v => v.cat))];
+      const filtered = getFilteredVocab(lesson);
+
+      let deck = filtered;
+      if (state.shuffledOrder && deck.length > 1) {
+        const byNo = new Map(deck.map(v => [v.no, v]));
+        const mapped = state.shuffledOrder.map(no => byNo.get(no)).filter(Boolean);
+        if (mapped.length === deck.length) deck = mapped;
+      }
+
+      if (state.cardIdx >= deck.length) state.cardIdx = 0;
+      const card = deck[state.cardIdx];
+      const isLearned = card ? !!progress.learned[vocabKey(lesson.id, card.no)] : false;
+
+      const frontMain = card
+        ? (state.jpToEn ? card.kana : card.meaning)
+        : "";
+      const isLongFront = frontMain.length > 10;
+
+      return `
+        ${renderLessonStrip()}
+        ${renderSubTabs(lesson)}
+
+        ${!lesson.full ? `<div class="notice">Starter preview for Lesson ${lesson.id}. Share your Lesson ${lesson.id} vocabulary list to populate all words here.</div>` : ""}
+
+        <!-- Flashcard Study Controls -->
+        <section class="card stack-sm">
+          <div class="row-between">
+            <div class="toolbar">
+              <button type="button" class="btn-ghost-sm ${state.jpToEn ? "active" : ""}" onclick="toggleDirection()">
+                ${state.jpToEn ? "JP → EN" : "EN → JP"}
+              </button>
+              <button type="button" class="btn-ghost-sm ${state.showKanji ? "active" : ""}" onclick="toggleKanji()">
+                Kanji ${state.showKanji ? "ON" : "OFF"}
+              </button>
+              <button type="button" class="btn-ghost-sm ${state.shuffledOrder ? "active" : ""}" onclick="toggleShuffle()">
+                ${state.shuffledOrder ? "Shuffled" : "Shuffle"}
+              </button>
+            </div>
+            <span class="text-xs muted tabular font-bold">${deck.length ? `${state.cardIdx + 1}/${deck.length}` : "0/0"}</span>
+          </div>
+
+          ${card ? `
+            <button type="button" class="flashcard-face" onclick="toggleFlip()" aria-label="Flip flashcard">
+              <span class="pill" style="margin-bottom:4px;">#${card.no} · ${escapeHtml(card.cat)}</span>
+              ${!state.flipped ? `
+                <div class="fc-word ${isLongFront ? "fc-word-long" : ""}">${escapeHtml(frontMain)}</div>
+                ${state.jpToEn && state.showKanji && card.kanji ? `<div class="fc-kanji">${escapeHtml(card.kanji)}</div>` : ""}
+                <span class="text-xs muted" style="margin-top:6px;">Tap card to flip</span>
+              ` : `
+                ${state.jpToEn ? `
+                  <div class="fc-meaning">${escapeHtml(card.meaning)}</div>
+                  <div class="text-sm font-bold" style="margin-top:4px;">${escapeHtml(card.kana)}</div>
+                  ${state.showKanji && card.kanji ? `<div class="text-xs muted">${escapeHtml(card.kanji)}</div>` : ""}
+                ` : `
+                  <div class="fc-word ${card.kana.length > 10 ? "fc-word-long" : ""}" style="color:var(--primary);">${escapeHtml(card.kana)}</div>
+                  ${state.showKanji && card.kanji ? `<div class="fc-kanji">${escapeHtml(card.kanji)}</div>` : ""}
+                  <div class="text-xs muted" style="margin-top:4px;">${escapeHtml(card.meaning)}</div>
+                `}
+              `}
+            </button>
+
+            <div class="grid-3">
+              <button type="button" class="btn" onclick="moveCard(-1)">← Prev</button>
+              <button type="button" class="btn btn-primary" onclick="toggleFlip()">${state.flipped ? "Hide" : "Flip"}</button>
+              <button type="button" class="btn" onclick="moveCard(1)">Next →</button>
+            </div>
+
+            <button type="button" class="btn ${isLearned ? "btn-success" : ""}" style="width:100%;" onclick="toggleLearned(${lesson.id}, ${card.no})">
+              ${isLearned ? "✓ Marked as Learned (Tap to Undo)" : "Mark Word as Learned"}
+            </button>
+          ` : `
+            <div class="empty-box">
+              No words match your current filter or search.
+            </div>
+          `}
+        </section>
+
+        <!-- Category Filters & Search -->
+        <section class="stack-sm">
+          <div class="scroll-strip">
+            ${cats.map(cat => `
+              <button type="button" class="filter-chip ${state.catFilter === cat ? "active" : ""}" onclick="setCat('${escapeHtml(cat)}')">
+                ${escapeHtml(cat)}
+              </button>
+            `).join("")}
+          </div>
+
+          <div class="row-between" style="gap:8px;">
+            <input type="search" id="vocabSearch" class="search-input" placeholder="Search kana, kanji, or English…" value="${escapeHtml(state.search)}" />
+            <button type="button" class="btn-ghost-sm ${state.onlyUnlearned ? "active" : ""}" style="height:42px; flex-shrink:0;" onclick="toggleUnlearned()">
+              To Learn
+            </button>
+          </div>
+        </section>
+
+        <!-- Word List -->
+        <section class="stack-xs">
+          <div class="row-between" style="padding: 0 2px;">
+            <span class="section-label">Lesson ${lesson.id} Word List</span>
+            <span class="text-xs muted tabular">${filtered.length} shown</span>
+          </div>
+
+          ${filtered.length ? deck.map((v, idx) => {
+            const done = !!progress.learned[vocabKey(lesson.id, v.no)];
+            const isCurrent = idx === state.cardIdx;
+            return `
+              <div class="word-item ${isCurrent ? "active" : ""}">
+                <span class="word-num">${v.no}</span>
+                <button type="button" class="word-main" style="text-align:left; padding:0;" onclick="jumpToCard(${idx})">
+                  <div class="word-jp-row">
+                    <span class="word-kana">${escapeHtml(v.kana)}</span>
+                    ${state.showKanji && v.kanji ? `<span class="word-kanji">（${escapeHtml(v.kanji)}）</span>` : ""}
+                  </div>
+                  <div class="word-en">${escapeHtml(v.meaning)}</div>
+                </button>
+                <button type="button" class="check-dot ${done ? "done" : ""}" aria-label="Toggle learned for ${escapeHtml(v.kana)}" onclick="toggleLearned(${lesson.id}, ${v.no})">
+                  ${done ? "✓" : "○"}
+                </button>
+              </div>
+            `;
+          }).join("") : `<div class="card empty-box">No matching words found.</div>`}
+        </section>
+      `;
+    }
+
+    function renderGrammar(lesson) {
+      return `
+        ${renderLessonStrip()}
+        ${renderSubTabs(lesson)}
+
+        ${!lesson.full ? `<div class="notice">Starter grammar preview for Lesson ${lesson.id}. Full notes can be added anytime.</div>` : ""}
+
+        <div class="row-between" style="padding:0 2px;">
+          <span class="section-label">${lesson.grammar.length} Grammar Patterns</span>
+          <div class="toolbar" style="gap:6px;">
+            <button type="button" class="btn-ghost-sm ${state.showKanji ? "active" : ""}" onclick="toggleKanji()">
+              Kanji ${state.showKanji ? "ON" : "OFF"}
+            </button>
+            <button type="button" class="btn-ghost-sm ${state.showRomaji ? "active" : ""}" onclick="toggleRomaji()">
+              Romaji ${state.showRomaji ? "ON" : "OFF"}
+            </button>
+          </div>
+        </div>
+
+        <section class="stack-sm">
+          ${lesson.grammar.map((g, idx) => {
+            const done = !!progress.grammarDone[g.id];
+            return `
+              <article class="card stack-sm">
+                <div class="row-between">
+                  <div style="display:flex; align-items:center; gap:6px;">
+                    <span class="pill pill-primary">${escapeHtml(g.tag)}</span>
+                    <span class="text-xs muted tabular">Pattern ${idx + 1}</span>
+                  </div>
+                  <button type="button" class="btn-ghost-sm ${done ? "active" : ""}" style="${done ? "background:var(--success-soft); border-color:var(--success); color:var(--success);" : ""}" onclick="toggleGrammarDone('${g.id}')">
+                    ${done ? "✓ Reviewed" : "Mark Reviewed"}
+                  </button>
+                </div>
+
+                <h2 style="margin:0; font-size:20px; font-weight:800;">${escapeHtml(g.pattern)}</h2>
+                <div class="formula-box">${escapeHtml(g.formula)}</div>
+                <p class="text-sm muted" style="margin:0;">${escapeHtml(g.note)}</p>
+
+                <div class="example-box stack-xs">
+                  <span class="section-label">Examples (${g.examples.length})</span>
+                  ${g.examples.map((ex, exIdx) => `
+                    <div style="padding:8px 0; ${exIdx > 0 ? "border-top:1px dashed var(--border);" : ""}">
+                      <div class="text-md font-bold">${escapeHtml(ex.jp)}</div>
+                      ${state.showKanji && ex.kanji ? `<div class="text-xs muted">${escapeHtml(ex.kanji)}</div>` : ""}
+                      ${state.showRomaji && ex.romaji ? `<div class="text-xs" style="color:var(--primary); font-weight:500; margin-top:2px;">${escapeHtml(ex.romaji)}</div>` : ""}
+                      <div class="text-xs" style="font-style:italic; margin-top:2px;">${escapeHtml(ex.en)}</div>
+                    </div>
+                  `).join("")}
+                </div>
+              </article>
+            `;
+          }).join("")}
+        </section>
+      `;
+    }
+
+    function renderExercise(lesson) {
+      const qs = currentQuizList(lesson);
+      const qCount = qs.length;
+
+      const modeBar = `
+        <div class="grid-2">
+          <button type="button" class="btn ${state.quizMode === "mix" ? "btn-primary" : ""}" onclick="setQuizMode('mix')">
+            Grammar &amp; Mix (${lesson.exercises.length})
+          </button>
+          <button type="button" class="btn ${state.quizMode === "vocab" ? "btn-primary" : ""}" onclick="setQuizMode('vocab')">
+            Random Vocab Drill (${Math.min(10, lesson.vocab.length)})
+          </button>
+        </div>
+      `;
+
+      if (state.quizDone) {
+        const pct = qCount ? Math.round((state.quizScore / qCount) * 100) : 0;
+        const bestKey = `${lesson.id}-${state.quizMode}`;
+        const prevBest = progress.bestScore[bestKey];
+        return `
+          ${renderLessonStrip()}
+          ${renderSubTabs(lesson)}
+          ${modeBar}
+
+          <section class="card stack-md" style="text-align:center;">
+            <div class="section-label">Quiz Complete</div>
+            <div class="score-hero tabular">${state.quizScore} / ${qCount}</div>
+            <div class="text-sm font-bold">${pct}% — ${pct >= 80 ? "Excellent work! お疲れ様です。" : pct >= 50 ? "Good progress! Try reviewing missed items." : "Keep practicing! Review the flashcards and try again."}</div>
+            ${prevBest ? `<div class="text-xs muted tabular">Best saved score: ${prevBest.score} / ${prevBest.total}</div>` : ""}
+
+            <div class="grid-2">
+              <button type="button" class="btn" onclick="switchTab('vocab')">Review Vocab</button>
+              <button type="button" class="btn btn-primary" onclick="restartQuiz()">
+                ${state.quizMode === "vocab" ? "New Random Drill" : "Retry Quiz"}
+              </button>
+            </div>
+          </section>
+
+          ${state.quizWrong.length ? `
+            <section class="stack-sm">
+              <span class="section-label">Questions to Review (${state.quizWrong.length})</span>
+              ${state.quizWrong.map(w => `
+                <div class="card stack-xs">
+                  <div class="text-sm font-bold">${escapeHtml(w.jp)}</div>
+                  <div class="text-xs" style="color:var(--error);">Your answer: ${escapeHtml(w.picked)}</div>
+                  <div class="text-xs" style="color:var(--success); font-weight:700;">Correct: ${escapeHtml(w.correct)}</div>
+                  <div class="text-xs muted">${escapeHtml(w.explain)}</div>
+                </div>
+              `).join("")}
+            </section>
+          ` : ""}
+        `;
+      }
+
+      const q = qs[state.quizIdx];
+      const letters = ["A", "B", "C", "D"];
+      const barPct = qCount ? Math.round(((state.quizIdx + (state.quizChecked ? 1 : 0)) / qCount) * 100) : 0;
+
+      return `
+        ${renderLessonStrip()}
+        ${renderSubTabs(lesson)}
+        ${modeBar}
+
+        <section class="card stack-md">
+          <div class="stack-xs">
+            <div class="row-between">
+              <span class="pill pill-primary">${escapeHtml(q.type)}</span>
+              <span class="text-xs muted tabular font-bold">Q${state.quizIdx + 1} / ${qCount} · Score ${state.quizScore}</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill progress-fill-primary" style="width:${barPct}%"></div>
+            </div>
+          </div>
+
+          <div class="stack-xs" style="padding: 6px 0;">
+            <div style="font-size:21px; font-weight:800; line-height:1.4;">${escapeHtml(q.jp)}</div>
+            <div class="text-xs muted" style="font-style:italic;">Hint: ${escapeHtml(q.hint)}</div>
+          </div>
+
+          <div class="stack-sm">
+            ${q.options.map((opt, idx) => {
+              let cls = "quiz-option";
+              let status = "";
+              if (state.quizChecked) {
+                if (idx === q.answer) {
+                  cls += " correct";
+                  status = `<span class="text-xs font-bold" style="color:var(--success);">✓ Correct</span>`;
+                } else if (idx === state.quizSelected) {
+                  cls += " wrong";
+                  status = `<span class="text-xs font-bold" style="color:var(--error);">✗ Wrong</span>`;
+                } else {
+                  cls += " dim";
+                }
+              } else if (idx === state.quizSelected) {
+                cls += " selected";
+              }
+              return `
+                <button type="button" class="${cls}" onclick="pickOption(${idx})">
+                  <span style="display:flex; align-items:center; gap:10px; min-width:0;">
+                    <span class="opt-letter">${letters[idx]}</span>
+                    <span style="word-break:break-word;">${escapeHtml(opt)}</span>
+                  </span>
+                  ${status}
+                </button>
+              `;
+            }).join("")}
+          </div>
+
+          ${state.quizChecked ? `
+            <div class="feedback-box ${state.quizSelected === q.answer ? "feedback-correct" : "feedback-wrong"}">
+              <strong style="color:${state.quizSelected === q.answer ? "var(--success)" : "var(--error)"};">
+                ${state.quizSelected === q.answer ? "Correct!" : "Not quite."}
+              </strong>
+              <span> ${escapeHtml(q.explain)}</span>
+            </div>
+          ` : ""}
+
+          <div class="grid-2" style="padding-top:8px; border-top:1px solid var(--border);">
+            <button type="button" class="btn" onclick="restartQuiz()">Restart</button>
+            ${!state.quizChecked ? `
+              <button type="button" class="btn btn-primary" ${state.quizSelected === null ? "disabled" : ""} onclick="checkAnswer()">
+                Check Answer
+              </button>
+            ` : `
+              <button type="button" class="btn btn-primary" onclick="nextQuestion()">
+                ${state.quizIdx + 1 >= qCount ? "See Results →" : "Next Question →"}
+              </button>
+            `}
+          </div>
+        </section>
+      `;
+    }
+
+    function render() {
+      const root = document.getElementById("appView");
+      const lesson = currentLesson();
+      if (state.view === "home") root.innerHTML = renderHome();
+      else if (state.view === "vocab") root.innerHTML = renderVocab(lesson);
+      else if (state.view === "grammar") root.innerHTML = renderGrammar(lesson);
+      else root.innerHTML = renderExercise(lesson);
+
+      // Attach search handler while preserving cursor/focus
+      const searchEl = document.getElementById("vocabSearch");
+      if (searchEl) {
+        searchEl.addEventListener("input", e => {
+          const val = e.target.value;
+          const pos = e.target.selectionStart;
+          state.search = val;
+          state.cardIdx = 0;
+          state.flipped = false;
+          render();
+          const newEl = document.getElementById("vocabSearch");
+          if (newEl) {
+            newEl.focus();
+            newEl.setSelectionRange(pos, pos);
+          }
+        });
+      }
+
+      updateChrome();
+    }
+
+    // =========================================================================
+    // ACTIONS
+    // =========================================================================
+    function openLesson(id, tab) {
+      state.lessonId = id;
+      state.view = tab || "vocab";
+      state.catFilter = "All";
+      state.search = "";
+      state.onlyUnlearned = false;
+      state.cardIdx = 0;
+      state.flipped = false;
+      state.shuffledOrder = null;
+      resetQuiz(state.quizMode);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      render();
+    }
+
+    function switchTab(tab) {
+      state.view = tab;
+      state.flipped = false;
+      if (tab === "exercise" && state.quizMode === "vocab" && !state.vocabDrillQs.length) {
+        resetQuiz("vocab");
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      render();
+    }
+
+    function toggleFlip() {
+      state.flipped = !state.flipped;
+      render();
+    }
+
+    function moveCard(delta) {
+      const len = getFilteredVocab(currentLesson()).length;
+      if (!len) return;
+      state.cardIdx = (state.cardIdx + delta + len) % len;
+      state.flipped = false;
+      render();
+    }
+
+    function jumpToCard(idx) {
+      state.cardIdx = idx;
+      state.flipped = false;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      render();
+    }
+
+    function toggleLearned(lessonId, no) {
+      const k = vocabKey(lessonId, no);
+      if (progress.learned[k]) delete progress.learned[k];
+      else progress.learned[k] = true;
+      saveProgress();
+      render();
+    }
+
+    function toggleGrammarDone(gid) {
+      if (progress.grammarDone[gid]) delete progress.grammarDone[gid];
+      else progress.grammarDone[gid] = true;
+      saveProgress();
+      render();
+    }
+
+    function setCat(cat) {
+      state.catFilter = cat;
+      state.cardIdx = 0;
+      state.flipped = false;
+      state.shuffledOrder = null;
+      render();
+    }
+
+    function toggleUnlearned() {
+      state.onlyUnlearned = !state.onlyUnlearned;
+      state.cardIdx = 0;
+      state.flipped = false;
+      state.shuffledOrder = null;
+      render();
+    }
+
+    function toggleDirection() {
+      state.jpToEn = !state.jpToEn;
+      state.flipped = false;
+      render();
+    }
+
+    function toggleKanji() {
+      state.showKanji = !state.showKanji;
+      render();
+    }
+
+    function toggleRomaji() {
+      state.showRomaji = !state.showRomaji;
+      render();
+    }
+
+    function toggleShuffle() {
+      if (state.shuffledOrder) {
+        state.shuffledOrder = null;
+      } else {
+        const list = getFilteredVocab(currentLesson()).map(v => v.no);
+        for (let i = list.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [list[i], list[j]] = [list[j], list[i]];
+        }
+        state.shuffledOrder = list;
+      }
+      state.cardIdx = 0;
+      state.flipped = false;
+      render();
+    }
+
+    function setQuizMode(mode) {
+      resetQuiz(mode);
+      render();
+    }
+
+    function restartQuiz() {
+      resetQuiz(state.quizMode);
+      render();
+    }
+
+    function pickOption(idx) {
+      if (state.quizChecked) return;
+      state.quizSelected = idx;
+      render();
+    }
+
+    function checkAnswer() {
+      if (state.quizSelected === null || state.quizChecked) return;
+      const q = currentQuizList(currentLesson())[state.quizIdx];
+      state.quizChecked = true;
+      if (state.quizSelected === q.answer) {
+        state.quizScore += 1;
+      } else {
+        state.quizWrong.push({
+          jp: q.jp,
+          picked: q.options[state.quizSelected],
+          correct: q.options[q.answer],
+          explain: q.explain
+        });
+      }
+      render();
+    }
+
+    function nextQuestion() {
+      const lesson = currentLesson();
+      const qs = currentQuizList(lesson);
+      if (state.quizIdx + 1 >= qs.length) {
+        state.quizDone = true;
+        const bestKey = `${lesson.id}-${state.quizMode}`;
+        const prev = progress.bestScore[bestKey];
+        if (!prev || state.quizScore > prev.score || (state.quizScore === prev.score && qs.length >= prev.total)) {
+          progress.bestScore[bestKey] = { score: state.quizScore, total: qs.length };
+          saveProgress();
+        }
+      } else {
+        state.quizIdx += 1;
+        state.quizSelected = null;
+        state.quizChecked = false;
+      }
+      render();
+    }
+
+    // Event bindings
+    document.getElementById("brandBtn").addEventListener("click", () => {
+      state.view = "home";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      render();
+    });
+
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+      const next = cur === "dark" ? "light" : "dark";
+      progress.theme = next;
+      saveProgress();
+      applyTheme(next);
+    });
+
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.view = btn.dataset.nav;
+        if (state.view === "exercise" && state.quizMode === "vocab" && !state.vocabDrillQs.length) {
+          resetQuiz("vocab");
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        render();
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>
